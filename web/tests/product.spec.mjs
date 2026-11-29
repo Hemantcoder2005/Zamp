@@ -61,7 +61,21 @@ test("dashboard, drive, profile and browser Back are separate pages with one liv
 test("document chat persists evidence and source links survive routed Back navigation", async ({
   page,
 }) => {
-  const docs = await (await page.request.get("/api/documents?all=true")).json();
+  test.setTimeout(240000);
+  let docs = await (await page.request.get("/api/documents?all=true")).json();
+  expect(
+    docs.length,
+    "Run the Bruno happy path to create an invoice fixture",
+  ).toBeGreaterThan(0);
+  await expect
+    .poll(
+      async () => {
+        docs = await (await page.request.get("/api/documents?all=true")).json();
+        return docs.some((d) => d.status === "completed");
+      },
+      { timeout: 180000 },
+    )
+    .toBeTruthy();
   let chosen, field;
   for (const doc of docs.filter((d) => d.status === "completed").slice(0, 20)) {
     const fields = await (
@@ -126,6 +140,15 @@ test("mobile dashboard, drive and chat fit the viewport and reduced motion is ho
       ),
       `horizontal overflow at ${path}`,
     ).toBeTruthy();
+    if (path === "/chat") {
+      await page
+        .getByRole("button", { name: "Conversation history", exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Your conversations", exact: true }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Close", exact: true }).click();
+    }
   }
 });
 

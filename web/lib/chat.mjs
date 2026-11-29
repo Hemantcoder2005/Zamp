@@ -36,10 +36,16 @@ export async function createConversation(user, body) {
     title: body.title ? str(body.title, "Title", 120) : "New conversation",
     document_ids: scope,
   };
-  await pool.query(
-    "INSERT INTO conversations(id,user_id,title,document_ids) VALUES($1,$2,$3,$4)",
-    [conversation.id, user.id, conversation.title, scope],
-  );
+  await tx(async (c) => {
+    await c.query(
+      "INSERT INTO conversations(id,user_id,title,document_ids) VALUES($1,$2,$3,$4)",
+      [conversation.id, user.id, conversation.title, scope],
+    );
+    await event(c, user.id, "chat.created", null, null, {
+      conversation_id: conversation.id,
+    });
+  });
+  void wake(user.id);
   return conversation;
 }
 const stopwords = new Set(
@@ -124,6 +130,27 @@ export async function retrieveAnswerEvidence(user, question, scope = []) {
       continue;
     matches.push({ ...d, fields: evidence.fields });
     gaps.push(...evidence.gaps);
+    const ambiguous = new Set(
+      evidence.document.readiness?.ambiguous_fields || [],
+    );
+    for (const field of evidence.fields) {
+      if (ambiguous.has(field.name) && !field.correction_revision)
+        gaps.push({
+          document_id: d.id,
+          name: d.name,
+          page_id: field.page_id,
+          position: field.position,
+          message: `${field.name.replaceAll("_", " ")} on page ${field.position} needs confirmation against the source.`,
+        });
+    }
+    const missing = evidence.document.readiness?.missing_fields || [];
+    if (missing.length)
+      gaps.push({
+        document_id: d.id,
+        name: d.name,
+        message: `Missing fields in ${d.name}: ${missing.map((name) => name.replaceAll("_", " ")).join(", ")}.`,
+      });
+
     if (d.status !== "completed")
       gaps.push({
         document_id: d.id,
@@ -261,6 +288,8 @@ function evidenceReply(question, evidence) {
   return { content, citations };
 }
 async function modelReply(question, evidence, history) {
+  // Exact lookup should not wait on a generative provider to quote existing evidence.
+  if (/^(find|search|locate)\b/i.test(question.trim())) return null;
   const endpoint = process.env.CHAT_ENDPOINT || process.env.JEV_ENDPOINT,
     model = process.env.CHAT_MODEL || process.env.JEV_MODEL,
     key = process.env.CHAT_API_KEY || process.env.JEV_API_KEY;

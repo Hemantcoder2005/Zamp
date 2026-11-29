@@ -990,3 +990,33 @@
     font-size: 25px;
   }
 }
+@media (max-width: 980px) {
+  .chat-mobile-history {
+    display: inline-flex;
+  }
+  .chat-topline > div:first-child {
+    min-width: 0;
+    flex: 1;
+  }
+  .chat-topline .scope-selector {
+    min-width: 0;
+    max-width: 160px;
+    flex-shrink: 1;
+  }
+  .chat-topline strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 480px) {
+  .chat-desktop-title {
+    display: none;
+  }
+  .chat-mobile-title {
+    display: inline;
+  }
+  .chat-topline .scope-selector {
+    max-width: 155px;
+  }
+}

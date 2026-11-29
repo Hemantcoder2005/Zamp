@@ -2,6 +2,18 @@
 
 Checked in this workspace on 2026-11-29. This file separates executed checks from prepared acceptance tests.
 
+## Latest: routed product redesign and document chat
+
+- Production Next.js build and final Docker web image build passed with the routed dashboard, Drive, document review, chat, login and profile screens.
+- Applied `002_document_chat.sql` through bootstrap; existing originals, run history and credentials were preserved.
+- `pnpm run test:unit`: 19 Python tests, 4 readiness tests and 14 PostgreSQL-backed API scenarios passed. New coverage includes private dashboard counts, MCP initialization/discovery/batches, owner-bound tools, saved message pairs, transactional conversation events, human-corrected citations and evidence-gap disclosures.
+- All 12 distinct browser scenarios passed across completed focused runs: the eight original real-stack recovery/isolation cases and four product cases. Product checks cover separate routes and Back, one shared live connection, saved evidence citations, mobile overflow/reduced motion/conversation history, and late-response navigation safety. The navigation-race case uses a delayed transport double; the original eight use the real worker, PostgreSQL, Redis and MinIO.
+- The stopped-worker test verifies zero main-document reload requests and a preserved JavaScript tab marker while inspection appears through live events. Next.js same-document history changes are not mistaken for page reloads.
+- An earlier overlapping browser run collided on shared Playwright trace artifacts. The remaining recovery cases were rerun serially with a separate artifact directory and passed; the collision is not counted as a product success.
+- `pnpm run test:bruno`: all 45 unique collection requests passed; execution reported 46 requests due to processing polling and 55/55 checks. New requests cover workspace data, chat persistence and MCP.
+- Desktop Dashboard, Drive, Chat and Login were visually inspected in actual Chrome screenshots under ignored `artifacts/product-ui/`. The development web container remained healthy with zero container restarts. No hosted deployment is claimed.
+- The configured Jev service returned HTTP 503 and 90-second timeouts. Classification stays pending and the interface shows actual stage state. Direct find/search questions use current evidence immediately; other model failures use labeled evidence search. Successful hosted classification/OCR and the production VPS resource budget remain unverified.
+
 ## Follow-up: development heap restart fix
 
 After Docker access became available, the running development server reproduced a configuration mismatch: it inherited the production `--max-old-space-size=320` despite a larger development container budget. Development now explicitly defaults to a 1536 MB heap inside a 2 GB container; production settings are unchanged. Both development limits are configurable together through `DEV_WEB_HEAP_MB` and `DEV_WEB_MEMORY_LIMIT`.

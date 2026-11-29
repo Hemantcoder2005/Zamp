@@ -44,6 +44,7 @@ const activityNames = {
   "folder.created": "Folder created",
   "folder.updated": "Folder updated",
   "chat.updated": "Conversation saved",
+  "chat.created": "Conversation started",
   "profile.updated": "Profile updated",
 };
 export function DashboardScreen() {

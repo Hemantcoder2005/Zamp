@@ -64,6 +64,7 @@ export function ChatScreen() {
       params.get("document") ? [params.get("document")] : [],
     ),
     [scopeOpen, setScopeOpen] = useState(false),
+    [historyOpen, setHistoryOpen] = useState(false),
     [scopeQuery, setScopeQuery] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -91,15 +92,18 @@ export function ChatScreen() {
   }, [version]);
   useEffect(() => {
     if (!id) {
-      setMessages([]);
-      setConversation(null);
+      if (!sending.current) {
+        setMessages([]);
+        setConversation(null);
+      }
       return;
     }
+    if (sending.current) return;
     let cancelled = false;
-    setLoading(true);
+    if (conversation?.id !== id) setLoading(true);
     api(`chats/${id}`)
       .then((c) => {
-        if (!cancelled) {
+        if (!cancelled && !sending.current) {
           if (mounted.current) setConversation(c);
           setScope(c.document_ids);
           setMessages(c.messages);
@@ -111,7 +115,7 @@ export function ChatScreen() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, version]);
   useEffect(() => {
     bottom.current?.scrollIntoView({
       behavior: reduced ? "instant" : "smooth",
@@ -224,7 +228,10 @@ export function ChatScreen() {
             <span className="chat-title-icon">
               <Sparkles size={18} />
             </span>
-            <strong>Document assistant</strong>
+            <strong>
+              <span className="chat-desktop-title">Document assistant</span>
+              <span className="chat-mobile-title">Chat</span>
+            </strong>
             <span className="beta-badge">WITH SOURCES</span>
           </div>
           <button
@@ -236,6 +243,13 @@ export function ChatScreen() {
             <Library size={15} />
             <span>{scopeLabel}</span>
             {!id && <ChevronDown size={14} />}
+          </button>
+          <button
+            className="icon-button chat-mobile-history"
+            aria-label="Conversation history"
+            onClick={() => setHistoryOpen(true)}
+          >
+            <MessagesSquare size={18} />
           </button>
         </header>
         <div
@@ -401,6 +415,43 @@ export function ChatScreen() {
           </p>
         </div>
       </section>
+      <Modal
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        title="Your conversations"
+        description="Pick up where you left off, with the sources right beside you."
+      >
+        <nav
+          className="conversation-list mobile-conversation-list"
+          aria-label="Saved conversations"
+        >
+          {conversations.map((c) => (
+            <Link
+              key={c.id}
+              href={`/chat/${c.id}`}
+              onClick={() => setHistoryOpen(false)}
+            >
+              <MessagesSquare size={16} />
+              <span>{c.title}</span>
+            </Link>
+          ))}
+          {!conversations.length && (
+            <p className="history-placeholder">
+              Your first conversation will appear here.
+            </p>
+          )}
+        </nav>
+        <div className="modal-actions">
+          <button onClick={() => setHistoryOpen(false)}>Close</button>
+          <Link
+            href="/chat"
+            className="primary"
+            onClick={() => setHistoryOpen(false)}
+          >
+            New conversation
+          </Link>
+        </div>
+      </Modal>
       <Modal
         open={scopeOpen}
         onOpenChange={setScopeOpen}

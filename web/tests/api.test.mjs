@@ -778,6 +778,15 @@ await test("API integration with PostgreSQL and transport doubles", async (t) =>
         const conversationId = created.body.id;
         assert.equal(
           (
+            await query(
+              "SELECT count(*)::int AS n FROM events WHERE user_id=$1 AND type='chat.created' AND payload->>'conversation_id'=$2",
+              [userA, conversationId],
+            )
+          ).rows[0].n,
+          1,
+        );
+        assert.equal(
+          (
             await request("chats", {
               method: "POST",
               cookie: b,
@@ -793,6 +802,14 @@ await test("API integration with PostgreSQL and transport doubles", async (t) =>
         });
         assert.equal(answer.status, 201, JSON.stringify(answer.body));
         assert.equal(answer.body.mode, "evidence");
+        assert.ok(
+          answer.body.gaps.some((g) => g.message?.startsWith("Missing fields")),
+        );
+        assert.ok(
+          !answer.body.gaps.some((g) =>
+            g.message?.includes("invoice number on page"),
+          ),
+        );
         assert.ok(answer.body.content.includes("INV-CONFIRMED"));
         assert.ok(
           answer.body.citations.some(

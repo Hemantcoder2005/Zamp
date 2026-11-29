@@ -46,7 +46,7 @@ Each visible mutation increments `users.event_seq` and inserts its event in the 
 
 `GET /api/events` derives the user ID from the session cookie, replays their PostgreSQL events after `Last-Event-ID` (or `after` for an initial browser connection), and sends event IDs and heartbeats. It polls committed PostgreSQL events every two seconds even if Redis notifications disappear. Session validity is rechecked while connected. Finite `once=true` catch-up supports Bruno clients; the UI uses a persistent stream.
 
-The root UI owns a single EventSource shared by My Drive, Runs, Profile and document detail. It saves the latest cursor in sessionStorage and ignores previously seen sequence IDs. Navigation within the workspace keeps that connection. Events invalidate data fetched from authenticated APIs; they never substitute fake local engine progress.
+The shared route layout owns a single EventSource shared by Dashboard, My Drive, document chat, Profile and document detail. Processing activity lives in the top bar; each document retains its own attempt history. It saves the latest cursor in sessionStorage and ignores previously seen sequence IDs. Navigation within the workspace keeps that connection. Events invalidate data fetched from authenticated APIs; they never substitute fake local engine progress.
 
 ## Processing and query preparation
 
@@ -62,3 +62,6 @@ The root UI owns a single EventSource shared by My Drive, Runs, Profile and docu
 The outbox solves the database/queue dual-write problem: saving a row and publishing a message are not one transaction. Event replay solves a separate connection-loss problem: a live connection does not guarantee the browser saw every committed change. Idempotent stages make repeated delivery safe; advisory locks prevent two workers from actively executing the same run. Those are distinct guarantees.
 
 Search is scoped to one document and uses case-insensitive substring matching for v1. It is evidence retrieval, not unrestricted natural-language reasoning. The deterministic local extractor recognizes common labeled fields; arbitrary layouts depend on grounded provider extraction and still require real-document validation. PO matching, duplicate payments, approval routing, and final business decisions are a later phase.
+
+
+The in-application document-tool layer serves both chat retrieval and authenticated MCP requests. Conversations, paired messages and evidence snapshots live in PostgreSQL; no sixth service is added. See [document chat and MCP](chat-and-mcp.md) for scope, limits and the provider fallback.
