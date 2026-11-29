@@ -1,0 +1,23 @@
+meta {
+  name: Correct invoice number
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/documents/{{document_id}}/fields/{{field_id}}/corrections
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "value": "INV-1001-CONFIRMED",
+  "reason": "Reviewed original source"
+}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(201); });
+
+}

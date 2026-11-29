@@ -1,0 +1,16 @@
+meta {
+  name: Readiness
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/api/runs/{{run_id}}/readiness
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+  test("No payment approval",()=>expect(res.getBody().payment_approval).to.equal(false));
+}

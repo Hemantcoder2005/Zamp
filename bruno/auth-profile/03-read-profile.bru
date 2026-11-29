@@ -1,0 +1,16 @@
+meta {
+  name: Read profile
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/profile
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

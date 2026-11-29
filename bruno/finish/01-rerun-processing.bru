@@ -1,0 +1,20 @@
+meta {
+  name: Rerun processing
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/runs/{{run_id}}/rerun
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar('rerun_id',res.getBody().id);
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(201); });
+
+}

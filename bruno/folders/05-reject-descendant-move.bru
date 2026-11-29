@@ -1,0 +1,22 @@
+meta {
+  name: Reject descendant move
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{base_url}}/api/folders/{{folder_id}}
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "parent_id": "{{child_folder_id}}"
+}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(409); });
+
+}

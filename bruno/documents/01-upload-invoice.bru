@@ -1,0 +1,25 @@
+meta {
+  name: Upload invoice
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/documents/upload
+  body: multipartForm
+  auth: none
+}
+
+body:multipart-form {
+  files: @file(./fixtures/native-invoice.pdf)
+  folder_id: {{folder_id}}
+}
+
+script:post-response {
+  const d=res.getBody(); bru.setVar('document_id',d.id); bru.setVar('page_id',d.pages[0].id); bru.setVar('file_id',d.pages[0].file_id);
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(201); });
+
+}

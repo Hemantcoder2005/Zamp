@@ -1,0 +1,24 @@
+meta {
+  name: Confirm page order
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{base_url}}/api/documents/{{document_id}}/order
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "page_ids": [
+    "{{page_id}}"
+  ]
+}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

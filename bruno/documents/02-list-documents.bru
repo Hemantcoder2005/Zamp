@@ -1,0 +1,16 @@
+meta {
+  name: List documents
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/api/documents?all=true
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

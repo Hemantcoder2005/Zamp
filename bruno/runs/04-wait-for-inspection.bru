@@ -1,0 +1,30 @@
+meta {
+  name: Wait for inspection
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/runs/{{run_id}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const state=res.getBody().status;
+  if(state==='queued'||state==='running') {
+    const attempts=Number(bru.getVar('poll_attempts')||0)+1;
+    bru.setVar('poll_attempts',attempts);
+    if(attempts>=90) throw new Error('Worker did not complete within 180 seconds');
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    bru.runner.setNextRequest('Wait for inspection');
+  } else {
+    bru.setVar('poll_attempts',0);
+    if(state!=='completed') throw new Error('Run failed: '+JSON.stringify(res.getBody()));
+  }
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

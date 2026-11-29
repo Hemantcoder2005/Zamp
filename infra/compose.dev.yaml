@@ -1,0 +1,27 @@
+services:
+  web:
+    command: [node, node_modules/next/dist/bin/next, dev, --webpack, --hostname, 0.0.0.0]
+    environment:
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: '1'
+      SESSION_SECURE: 'false'
+    volumes:
+      - ./web/app:/app/web/app:ro
+      - ./web/lib:/app/web/lib:ro
+      - ./web/instrumentation.js:/app/web/instrumentation.js:ro
+      - ./web/tests:/app/web/tests:ro
+      - ./web/playwright.config.mjs:/app/web/playwright.config.mjs:ro
+      - ./web/scripts:/app/web/scripts:ro
+      - ./config:/app/config:ro
+      - ./db:/app/db:ro
+      - ./bruno:/app/bruno:ro
+      - ./artifacts/test-control:/app/test-control
+      - ./artifacts/browser:/app/browser-artifacts
+      - next-dev:/app/web/.next
+    mem_limit: 1024m
+  worker:
+    volumes:
+      - ./worker:/app/worker:ro
+      - ./config:/app/config:ro
+volumes:
+  next-dev:

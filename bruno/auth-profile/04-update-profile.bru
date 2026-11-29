@@ -1,0 +1,23 @@
+meta {
+  name: Update profile
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{base_url}}/api/profile
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "name": "Demo reviewer",
+  "company": "Example Supplies"
+}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

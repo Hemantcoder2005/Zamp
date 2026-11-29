@@ -1,0 +1,22 @@
+meta {
+  name: Move folder
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{base_url}}/api/folders/{{child_folder_id}}
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "parent_id": null
+}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

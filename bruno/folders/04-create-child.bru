@@ -1,0 +1,27 @@
+meta {
+  name: Create child
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/folders
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "name": "November",
+  "parent_id": "{{folder_id}}"
+}
+}
+
+script:post-response {
+  bru.setVar('child_folder_id', res.getBody().id);
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(201); });
+
+}

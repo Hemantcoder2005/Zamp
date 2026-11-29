@@ -1,0 +1,16 @@
+meta {
+  name: Reconnect after saved event
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/api/events?once=true&after={{last_event_id}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

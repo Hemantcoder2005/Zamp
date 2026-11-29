@@ -1,0 +1,51 @@
+name: invoice-workspace
+include:
+  - infra/compose.yaml
+services:
+  web:
+    image: ${WEB_IMAGE:-invoice-web:local}
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    env_file: .env
+    environment:
+      PIPELINE_CONFIG: /app/config/pipeline.yaml
+      NODE_OPTIONS: --max-old-space-size=320
+      NEXT_TELEMETRY_DISABLED: '1'
+    ports:
+      - '${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000'
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_started}
+    networks: [workspace]
+    restart: unless-stopped
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  worker:
+    image: ${WORKER_IMAGE:-invoice-worker:local}
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    env_file: .env
+    environment:
+      PIPELINE_CONFIG: /app/config/pipeline.yaml
+      PYTHONUNBUFFERED: '1'
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_started}
+    networks: [workspace]
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+    restart: unless-stopped
+    stop_grace_period: 15s
+    mem_limit: 512m
+    cpus: 0.65
+networks:
+  workspace:
+    name: ${NETWORK_NAME:?Set NETWORK_NAME}

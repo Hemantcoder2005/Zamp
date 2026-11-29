@@ -1,0 +1,22 @@
+meta {
+  name: Rename folder
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{base_url}}/api/folders/{{folder_id}}
+  body: json
+  auth: none
+}
+
+body:json {
+{
+  "name": "Reviewed invoices"
+}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

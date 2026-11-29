@@ -1,0 +1,16 @@
+meta {
+  name: Stage results
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/api/runs/{{run_id}}/stages
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

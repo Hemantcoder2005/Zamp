@@ -1,0 +1,20 @@
+meta {
+  name: Open committed events
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/events?once=true&after=0
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const ids=[...String(res.getBody()).matchAll(/^id: (\d+)$/gm)]; if(ids.length)bru.setVar('last_event_id',ids.at(-1)[1]);
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

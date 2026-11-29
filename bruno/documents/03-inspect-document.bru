@@ -1,0 +1,16 @@
+meta {
+  name: Inspect document
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/documents/{{document_id}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

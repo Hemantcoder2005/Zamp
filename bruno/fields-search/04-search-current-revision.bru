@@ -1,0 +1,16 @@
+meta {
+  name: Search current revision
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/documents/{{document_id}}/search?q=INV-1001-CONFIRMED&field=invoice_number
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+  test("Correction searchable, machine preserved",()=>{const f=res.getBody().fields[0];expect(f.value).to.equal("INV-1001-CONFIRMED");expect(f.machine_value).to.equal("INV-1001");expect(f.page_id).to.equal(bru.getVar("page_id"));});
+}

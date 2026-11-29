@@ -1,0 +1,20 @@
+meta {
+  name: Start processing
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/documents/{{document_id}}/runs
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar('run_id',res.getBody().id);
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(201); });
+
+}

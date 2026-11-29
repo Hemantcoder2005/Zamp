@@ -1,0 +1,16 @@
+meta {
+  name: Reject signed out session
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/auth/session
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(401); });
+
+}

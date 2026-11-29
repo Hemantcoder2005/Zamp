@@ -1,0 +1,16 @@
+meta {
+  name: Retrieve preview
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{base_url}}/api/documents/{{document_id}}/pages/{{page_id}}/preview
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}
