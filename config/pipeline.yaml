@@ -1,0 +1,33 @@
+version: invoice-workspace-v1
+upload:
+  max_bytes: 20971520
+  max_pages: 40
+  max_files: 20
+  max_image_pixels: 25000000
+inspection:
+  min_native_characters: 20
+  min_image_area_ratio: 0.03
+  preview_dpi: 100
+  ocr_dpi: 150
+ocr:
+  endpoint: ${OCR_ENDPOINT}
+  model: PaddleOCR-configure-hosted-model
+  timeout_seconds: 45
+  quality_retry_limit: 1
+  min_confidence: 0.8
+  min_characters: 20
+classification:
+  provider: openai-compatible
+  endpoint: ${JEV_ENDPOINT}
+  model: ${JEV_MODEL}
+  invoice_threshold: 0.85
+  timeout_seconds: 30
+fields:
+  expected: [invoice_number, invoice_date, vendor_name, total_amount, currency]
+  required: [invoice_number, invoice_date, vendor_name, total_amount, currency]
+  confirmation_threshold: 0.85
+readiness:
+  block_empty: true
+  require_invoice_classification: true
+  partial_on_skipped_content: true
+  partial_on_missing_fields: true
