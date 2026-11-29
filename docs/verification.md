@@ -2,6 +2,14 @@
 
 Checked in this workspace on 2026-11-29. This file separates executed checks from prepared acceptance tests.
 
+## Follow-up: development heap restart fix
+
+After Docker access became available, the running development server reproduced a configuration mismatch: it inherited the production `--max-old-space-size=320` despite a larger development container budget. Development now explicitly defaults to a 1536 MB heap inside a 2 GB container; production settings are unchanged. Both development limits are configurable together through `DEV_WEB_HEAP_MB` and `DEV_WEB_MEMORY_LIMIT`.
+
+Recreated only the web service using the existing image, checked its effective Node options and container memory limit, and applied the existing bootstrap because the reachable database had no application tables. Demo sign-in and sign-out succeeded. Four rounds of the home page, session, profile, folders, documents, runs and dependency-readiness requests all returned HTTP 200. The web container stayed healthy with one server start, zero container restarts, zero heap failures and no memory-threshold restarts during this check. Observed memory was approximately 985 MiB out of 2 GiB after development compilation; this is a sample, not a peak-memory benchmark.
+
+These focused runtime checks supersede the earlier Docker-access limitation for this follow-up only. The full browser/Bruno acceptance suites, hosted providers and production VPS resource budget remain unverified.
+
 ## Executed successfully
 
 - `pnpm run test:unit`: 17 Python tests, 4 JavaScript readiness tests, and 12 API integration scenarios (the Node reporter also counts their parent suite).

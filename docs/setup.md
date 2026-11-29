@@ -9,7 +9,7 @@
 5. Preview the originals, reorder with the labeled Move up/Move down controls, confirm the order, and click Process. Uploading alone does not dispatch a job: confirmation and Process are deliberate steps.
 6. Run `pnpm run stop` to remove this development stack's containers/network, preserving volumes. Ctrl-C while following logs leaves services running; use stop for full shutdown.
 
-The generated `.env` has random infrastructure credentials, loopback web binding, an HTTP local origin, and insecure-cookie mode for local HTTP only. `.env.local.example` and `.env.vps.example` are blank-credential templates. Never copy local HTTP cookie settings to HTTPS deployment. Existing `.env` files are preserved.
+The generated `.env` has random infrastructure credentials, loopback web binding, an HTTP local origin, and insecure-cookie mode for local HTTP only. `.env.local.example` and `.env.vps.example` are blank-credential templates. Never copy local HTTP cookie settings to HTTPS deployment. Existing `.env` files are preserved. Development overrides the production Node.js heap limit with a 1536 MB heap inside a 2 GB web-container limit. Set `DEV_WEB_HEAP_MB` and `DEV_WEB_MEMORY_LIMIT` in `.env` to adjust these together; leave room above the heap for native allocations and child processes. The 2 GB VPS target applies to the prebuilt production stack, not development compilation.
 
 All development commands use the same Compose project name, `invoice-workspace-dev`, the same two Compose files, and the same `.env`. Stop never guesses container names or touches unrelated Compose projects.
 
