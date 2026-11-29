@@ -8,6 +8,29 @@ Updated: 2026-11-29
 - User agreed to focus on three major invoice-processing issues. The three below translate the research discussion into a practical project scope; they are not a claim that all three rank highest in an industry survey.
 - Understand the business workflow before implementation. When discussing architecture, ask the user questions one at a time and explain the reasoning and tradeoffs so they can defend the design in the interview.
 
+## Current implementation and verified state
+
+- The implementation is underway; the earlier note that implementation had not started is no longer current.
+- One upload represents one invoice. Accept one PDF or multiple ordered PNG/JPEG pages, retain the original, confirm page order, then process the document.
+- The local app is a Next.js server with a Python Redis Streams worker. PostgreSQL is authoritative for records and events; Redis provides work dispatch and live wake-ups; MinIO stores originals, previews, and evidence.
+- Local services run through the root Compose stack on the network named by `NETWORK_NAME`. Do not start another Compose project that shares this network and publishes the same `postgres`, `redis`, and `minio` aliases; that caused uploads and worker reads to hit different MinIO containers. The duplicate older infra containers were stopped with their volumes preserved.
+- The live local application is at `http://localhost:3000`; `/api/health/ready` reported `ready` after the integration checks.
+- Login API: `POST /api/auth/sign-in`. Bruno signs in using environment variables; do not put the demo password in notes or source files.
+- `pnpm run test:bruno` passed all 36 requests and 40 checks against the running stack, including sign-in, upload, worker processing, fields, corrections, SSE replay, and sign-out.
+- `pnpm run test:browser` passed all 8 real-stack browser scenarios. These covered SSE updates, identity isolation, folders, mixed/scanned/native PDF evidence, OCR skip and correction, Redis/outbox recovery, and worker delivery reclaim.
+- The browser test for competing run starts must stop the worker before issuing simultaneous requests; otherwise a fast worker may finish the first run before the second request is checked.
+- The interface now uses a Zamp visual system: deep evergreen navigation, leaf-green actions, pale paper surfaces, compact status colors, and source-first document review. Tokens and interaction rules are in `docs/design-system.md`; the app metadata and login use “Zamp — Invoice intelligence.”
+- `npx ui-skills` was requested and invoked. For the design pass, use a distinct product visual identity, responsive layouts, keyboard-visible focus, reduced-motion support, and concise task-focused copy.
+
+## Architecture choices recorded during discussion
+
+- Use configuration for OCR provider/model, thresholds, page limits, and processing behavior so these can change without rewriting engine logic.
+- OCR is one engine in the pipeline. If an OCR region cannot be processed after configured attempts, record a warning and skip that region; keep processing the rest of the invoice and make unreadable content affect readiness.
+- Processing status is streamed to the signed-in user's SSE subscription. Persist events in PostgreSQL so reconnecting clients can replay missed updates; Redis pub/sub is a wake-up path, not the durable event history.
+- Keep the API collection in `bruno/`; update it when public API contracts change.
+- User discussed a roughly $3/month, 1 CPU / 2 GB VPS. Treat that as a deployment constraint to validate against real OCR/classification providers, not as proof the whole stack fits or provider calls are free.
+- Jev/model selection and whether hosted GPU inference will be used are still discussion items; do not mark either as configured based only on local pipeline completion.
+
 ## Three issues to solve
 
 ### 1. Invoice mismatches and exceptions
@@ -46,11 +69,11 @@ Boundary: this build produces an approval recommendation; actual payment executi
 
 ## Suggestions awaiting decisions
 
-- Claude suggested Python/FastAPI, React, SQLite, and SSE; none is selected yet.
-- Suggested design: AI extracts information and optionally explains results; explicit, auditable rules make the decision. Not yet finalized.
+- The initial suggestion of Python/FastAPI, React, and SQLite was superseded by the implemented Next.js, PostgreSQL, Redis, MinIO, and Python worker structure.
+- Suggested business design: AI extracts information and may explain results; explicit, auditable rules make the invoice/PO decision. The full PO/vendor matching workflow is not yet finalized in the running pipeline.
 - Still decide invoice fields, country/currency/tax scope, tolerances, required reference data, duplicate policy, review workflow, model/provider, hosting, and two-way versus three-way matching.
 - Bank-detail fraud checks, OCR fallback, and cumulative billing against a PO were discussed as possible extensions, not committed requirements.
-- Current workspace contains the candidate-guide PDF and this context file; implementation has not started.
+- Current workspace contains the candidate-guide PDF, runnable local stack, invoice fixtures, Bruno collection, architecture guides, and this context file.
 
 ## Research informing scope
 

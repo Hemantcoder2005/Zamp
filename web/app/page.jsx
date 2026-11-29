@@ -31,35 +31,74 @@ function ErrorText({ error }) {
 function Status({ value }) {
   return (
     <span
-      className={cn(
-        "inline-flex rounded-md bg-slate-100 px-2 py-1 text-sm font-medium text-slate-700",
-        value === "Ready" && "bg-emerald-50 text-emerald-800",
-        value === "Blocked" && "bg-red-50 text-red-800",
-        value === "Partially ready" && "bg-amber-50 text-amber-900",
-      )}
+      className={cn("status-pill", {
+        "is-ready": value === "Ready",
+        "is-blocked": value === "Blocked",
+        "is-partial": value === "Partially ready",
+        "is-running": value === "Queued" || value?.startsWith("Processing"),
+      })}
     >
       {value || "Not processed"}
     </span>
   );
 }
 const date = (x) => (x ? new Date(x).toLocaleString() : "");
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M8 4.75h10.2L25 11.5v15.75H8V4.75Z" />
+        <path d="M18 5v7h7M12 18h9M12 22h6" />
+        <path d="m20 22 2.2 2.2L27 19" />
+      </svg>
+    </span>
+  );
+}
+function NavIcon({ name }) {
+  const paths = {
+    drive: <><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H12l2 2h11.5A2.5 2.5 0 0 1 28 10.5v11a2.5 2.5 0 0 1-2.5 2.5h-19A2.5 2.5 0 0 1 4 21.5v-13Z"/><path d="M4.5 12h23"/></>,
+    runs: <><path d="M7 8h17M7 16h17M7 24h17"/><circle cx="4" cy="8" r="1"/><circle cx="4" cy="16" r="1"/><circle cx="4" cy="24" r="1"/></>,
+    profile: <><circle cx="16" cy="10" r="5"/><path d="M5 27a11 11 0 0 1 22 0"/></>,
+    refresh: <><path d="M26 10V4m0 6h-6"/><path d="M25.5 14a10 10 0 1 1-2.7-6.7L26 10"/></>,
+    signout: <><path d="M19 7V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v22a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M14 16h14m-5-5 5 5-5 5"/></>,
+  };
+  return <svg className="nav-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">{paths[name]}</svg>;
+}
 function Login({ onLogin }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <main className="grid min-h-dvh place-items-center bg-slate-50 p-6">
-      <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="eyebrow">INVOICE WORKSPACE</p>
-        <h1 className="mt-4 text-3xl font-semibold">
-          Your invoices.
-          <br />
-          Their evidence.
-        </h1>
-        <p className="mt-3 text-slate-600">
-          Sign in to your private document library.
-        </p>
+    <main className="login-page">
+      <section className="login-story" aria-label="About Zamp">
+        <a href="/" className="brand-lockup"><BrandMark /><span>Zamp</span></a>
+        <div className="login-story-copy">
+          <p className="story-kicker">Invoice intelligence</p>
+          <h1>Every number has a source.</h1>
+          <p className="story-description">Bring invoices together, inspect what the system can read, and keep every important value connected to its page.</p>
+        </div>
+        <div className="invoice-sample" aria-hidden="true">
+          <div className="sample-toolbar"><span className="sample-dot"/><span>DOCUMENT REVIEW</span><span className="sample-page">PAGE 1 OF 3</span></div>
+          <div className="sample-paper">
+            <div className="paper-brand">NORTHLINE <span>SUPPLY CO.</span></div>
+            <div className="paper-title">INVOICE <span>INV-2084</span></div>
+            <div className="paper-rule"/>
+            <div className="paper-row"><span>Issued to</span><b>Harbor Market</b></div>
+            <div className="paper-row"><span>Invoice date</span><b>18 Nov 2026</b></div>
+            <div className="paper-row"><span>Amount due</span><b>$2,480.00</b></div>
+            <div className="paper-highlight"><span>Invoice number</span><strong>INV-2084</strong><i>Source · page 1</i></div>
+          </div>
+          <p className="sample-caption">A value you can trace back to the original.</p>
+        </div>
+        <p className="story-footnote">Private by design. Evidence stays with the document.</p>
+      </section>
+      <section className="login-panel">
+        <div className="login-panel-brand"><a href="/" className="brand-lockup"><BrandMark/><span>Zamp</span></a></div>
+        <div className="login-card">
+          <p className="eyebrow">Your workspace</p>
+          <h2>Welcome back</h2>
+          <p className="login-intro">Sign in to continue reviewing your invoices.</p>
         <form
-          className="mt-8 space-y-5"
+          className="login-form"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -100,9 +139,8 @@ function Login({ onLogin }) {
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="mt-5 text-sm text-slate-500">
-          Demo: demo@demo.com · demo123
-        </p>
+          <p className="login-security"><span className="security-dot"/> Your documents are private to your account.</p>
+        </div>
       </section>
     </main>
   );
@@ -120,6 +158,7 @@ export default function App() {
     [error, setError] = useState(""),
     [live, setLive] = useState("Connecting"),
     [busy, setBusy] = useState(false);
+  const uploadInput = useRef(null);
   const refreshRef = useRef(() => {});
   refreshRef.current = () => setVersion((v) => v + 1);
   useEffect(() => {
@@ -215,36 +254,32 @@ export default function App() {
   }
   const currentFolder = folders.find((f) => f.id === folder);
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[220px_1fr]">
-      <aside className="border-b border-slate-200 bg-slate-50 p-5 md:sticky md:top-0 md:h-dvh md:border-b-0 md:border-r">
-        <a href="/" className="text-lg font-semibold">
-          Invoice workspace
-        </a>
-        <p className="mt-1 text-sm text-slate-500">Evidence before decisions</p>
-        <nav aria-label="Workspace" className="mt-8 flex gap-2 md:flex-col">
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a href="/" className="brand-lockup"><BrandMark /><span>Zamp</span></a>
+        <p className="brand-subtitle">Invoice intelligence</p>
+        <div className="workspace-switcher"><span className="workspace-glyph">Z</span><span><b>Personal workspace</b><small>Private library</small></span><span className="switcher-caret">⌄</span></div>
+        <p className="nav-heading">WORKSPACE</p>
+        <nav aria-label="Workspace" className="primary-nav">
           {["My Drive", "Runs", "Profile"].map((t) => (
             <button
               key={t}
-              className={cn(
-                "text-left",
-                tab === t && "border-blue-200 bg-blue-50 text-blue-800",
-              )}
+              className={cn("nav-link", tab === t && "active")}
               onClick={() => {
                 setTab(t);
                 setSelected(null);
               }}
             >
+              <NavIcon name={t === "My Drive" ? "drive" : t === "Runs" ? "runs" : "profile"} />
               {t}
+              {t === "Runs" && runs.some((r) => ["queued", "running"].includes(r.status)) && <span className="nav-unread" aria-label="Active processing"/>}
             </button>
           ))}
         </nav>
-        <div className="mt-8 border-t border-slate-200 pt-4 md:absolute md:bottom-6 md:left-5 md:right-5">
-          <p className="truncate text-sm font-medium">{user.email}</p>
-          <p className="mt-1 text-sm text-slate-500" aria-live="polite">
-            {live === "Live" ? "Updates connected" : "Updates reconnecting"}
-          </p>
+        <div className="sidebar-bottom">
+          <div className="account-row"><span className="account-avatar">{user.email?.[0]?.toUpperCase() || "U"}</span><span className="account-copy"><b>{user.email}</b><small>Personal account</small></span></div>
           <button
-            className="mt-3 w-full"
+            className="signout-button"
             onClick={async () => {
               try {
                 await command("auth/sign-out", "POST");
@@ -255,11 +290,17 @@ export default function App() {
               }
             }}
           >
-            Sign out
+            <NavIcon name="signout" /> Sign out
           </button>
+          <p className="live-status" aria-live="polite"><span className={cn("live-dot", live === "Live" && "connected")}/>{live === "Live" ? "Live updates on" : "Reconnecting to updates"}</p>
         </div>
       </aside>
-      <main className="min-w-0 p-5 md:p-10">
+      <div className="app-main">
+      <header className="topbar">
+        <div className="topbar-crumb"><span>Workspace</span><span className="crumb-slash">/</span><b>{selected ? "Document review" : tab === "Runs" ? "Processing" : tab === "Profile" ? "Account" : "My Drive"}</b></div>
+        <button className="icon-button" onClick={refresh} aria-label="Refresh workspace"><NavIcon name="refresh" /></button>
+      </header>
+      <main className="page-content">
         <ErrorText error={error} />
         {tab === "Profile" ? (
           <Profile />
@@ -278,7 +319,7 @@ export default function App() {
           )
         ) : tab === "Runs" ? (
           <>
-            <p className="eyebrow">PROCESSING HISTORY</p>
+            <p className="eyebrow">Processing history</p>
             <h1 className="mt-2 text-3xl font-semibold">Runs</h1>
             <p className="mt-2 text-slate-600">
               Every attempt keeps its own evidence and settings.
@@ -287,24 +328,22 @@ export default function App() {
           </>
         ) : (
           <>
-            <header className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="eyebrow">PRIVATE LIBRARY</p>
-                <h1 className="mt-2 text-3xl font-semibold">
+            <header className="page-header">
+              <div className="workspace-intro">
+                <p className="eyebrow">Your documents</p>
+                <h1>
                   {currentFolder?.name || "My Drive"}
                 </h1>
-                <p className="mt-2 text-slate-600">
-                  Upload, inspect, and prepare invoices for questions.
+                <p className="intro-copy">
+                  Keep invoices, extracted details, and source evidence together.
                 </p>
               </div>
               <label
-                className={cn(
-                  "primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600",
-                  busy && "opacity-50",
-                )}
+                className={cn("upload-button", busy && "is-busy")}
               >
-                {busy ? "Uploading…" : "Upload document"}
+                <span className="upload-plus" aria-hidden="true">＋</span>{busy ? "Uploading…" : "Upload invoices"}
                 <input
+                  ref={uploadInput}
                   className="sr-only"
                   type="file"
                   multiple
@@ -315,7 +354,7 @@ export default function App() {
               </label>
             </header>
             <div
-              className="mt-8 grid gap-3 sm:grid-cols-3"
+              className="metric-grid"
               aria-label="Folder overview"
             >
               {[
@@ -336,31 +375,28 @@ export default function App() {
                   ).length,
                 ],
               ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="rounded-lg border border-slate-200 p-4"
-                >
-                  <p className="text-sm text-slate-500">{label}</p>
-                  <p className="mt-2 text-2xl font-semibold tabular-nums">
+                <div key={label} className="metric-card">
+                  <p>{label}</p>
+                  <p className="metric-value">
                     {value}
                   </p>
                 </div>
               ))}
             </div>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button onClick={() => setFolder(null)}>My Drive</button>
+            <div className="drive-toolbar">
+              <div className="breadcrumbs"><button onClick={() => setFolder(null)}>My Drive</button>
               {folder && (
                 <>
-                  <span className="text-slate-400">/</span>
+                  <span className="crumb-slash">/</span>
                   <button
                     onClick={() => setFolder(currentFolder?.parent_id || null)}
                   >
                     Parent folder
                   </button>
-                  <span>{currentFolder?.name}</span>
+                  <span className="current-crumb">{currentFolder?.name}</span>
                 </>
-              )}
-              <span className="ml-auto text-sm text-slate-500">
+              )}</div>
+              <span className="document-count">
                 {documents.length} documents
               </span>
             </div>
@@ -372,25 +408,25 @@ export default function App() {
             />
             <section
               aria-label="Folders"
-              className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+              className="folder-grid"
             >
               {folders
                 .filter((f) => f.parent_id === folder)
                 .map((f) => (
                   <button
                     key={f.id}
-                    className="flex min-h-20 items-center gap-3 bg-slate-50 text-left"
+                    className="folder-tile"
                     onClick={() => setFolder(f.id)}
                   >
-                    <span aria-hidden="true" className="text-blue-700">
-                      ▰
+                    <span aria-hidden="true" className="folder-icon">
+                      <NavIcon name="drive" />
                     </span>
-                    <span className="truncate font-medium">{f.name}</span>
+                    <span className="folder-name">{f.name}</span><span className="folder-chevron">›</span>
                   </button>
                 ))}
             </section>
             <section
-              className="mt-8 overflow-x-auto rounded-lg border border-slate-200"
+              className="document-list"
               aria-label="Documents"
             >
               {documents.length ? (
@@ -406,12 +442,12 @@ export default function App() {
                   <tbody>
                     {documents.map((d) => (
                       <tr key={d.id} data-document-id={d.id}>
-                        <td>
+                        <td className="document-name-cell">
                           <button
-                            className="border-0 p-0 text-left font-medium text-blue-800"
+                            className="document-open"
                             onClick={() => setSelected(d.id)}
                           >
-                            {d.name}
+                            <span className="file-icon" aria-hidden="true">PDF</span><span>{d.name}</span>
                           </button>
                         </td>
                         <td>{d.page_count}</td>
@@ -426,7 +462,7 @@ export default function App() {
                             }
                           />
                         </td>
-                        <td className="text-sm text-slate-500">
+                        <td className="added-date">
                           {date(d.created_at)}
                         </td>
                       </tr>
@@ -434,22 +470,24 @@ export default function App() {
                   </tbody>
                 </table>
               ) : (
-                <div className="p-10 text-center">
-                  <h2 className="font-semibold">This folder is empty</h2>
-                  <p className="mt-2 text-slate-500">
-                    Use Upload document to add one PDF or an ordered set of
-                    images.
-                  </p>
+                <div className="empty-state">
+                  <span className="empty-illustration"><BrandMark /></span>
+                  <h2>No invoices here yet</h2>
+                  <p>Upload a PDF or a set of page images to start building your invoice library.</p>
+                  <button type="button" className="upload-button empty-upload" disabled={busy} onClick={() => uploadInput.current?.click()}>
+                    <span className="upload-plus" aria-hidden="true">＋</span>Upload your first invoice
+                  </button>
                 </div>
               )}
             </section>
-            <p className="mt-4 text-sm text-slate-500">
+            <p className="upload-hint">
               PDF, PNG, or JPEG · up to 20 MB and 40 pages · private to your
               account
             </p>
           </>
         )}
       </main>
+      </div>
     </div>
   );
 }

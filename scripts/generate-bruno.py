@@ -13,7 +13,10 @@ def request(folder, name, seq, method, path, body=None, save=None, status=200, t
     directory.mkdir(exist_ok=True)
     lines=[f'meta {{\n  name: {name}\n  type: http\n  seq: {seq}\n}}',f'{method.lower()} {{\n  url: {{{{base_url}}}}/api/{path}\n  body: '+('multipartForm' if multipart else 'json' if body is not None else 'none')+'\n  auth: none\n}']
     if body is not None:
-        lines.append(('body:multipart-form' if multipart else 'body:json')+' {\n'+(body if isinstance(body,str) else json.dumps(body,indent=2))+'\n}')
+        serialized_body = body if isinstance(body,str) else json.dumps(body,separators=(',',':'))
+        # Bruno's JSON body parser expects a single-line body; multiline JSON
+        # can be mistaken for the end of the enclosing request block.
+        lines.append(('body:multipart-form' if multipart else 'body:json')+' {\n'+serialized_body+'\n}')
     if save:
         lines.append('script:post-response {\n'+save+'\n}')
     lines.append('tests {\n  test("Expected status", function () { expect(res.getStatus()).to.equal('+str(status)+'); });\n'+(test or '')+'\n}')

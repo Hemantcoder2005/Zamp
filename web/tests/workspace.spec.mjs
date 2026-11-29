@@ -405,12 +405,16 @@ test("duplicate delivery executes once; abandoned pending delivery is reclaimed"
     [r.id],
   );
   expect(fields.rows[0].count).toBe(5);
+  // Hold the run in the active state so this asserts the API's concurrency
+  // guard rather than depending on how quickly the worker completes it.
+  await workerCommand("stop-worker");
   const competing = await Promise.all([
     page.request.post(`/api/documents/${d.id}/runs`),
     page.request.post(`/api/documents/${d.id}/runs`),
   ]);
   expect(competing.map((x) => x.status()).sort()).toEqual([201, 409]);
   const next = await competing.find((x) => x.status() === 201).json();
+  await workerCommand("start-worker");
   await finished(page.request, next.id);
   redis.disconnect();
 });
