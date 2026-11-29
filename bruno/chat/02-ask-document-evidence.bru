@@ -1,0 +1,20 @@
+meta {
+  name: Ask document evidence
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/chats/{{conversation_id}}/messages
+  body: json
+  auth: none
+}
+
+body:json {
+{"content":"Find INV-1001-CONFIRMED"}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(201); });
+  test("Answer has current evidence",()=>{expect(res.getBody().citations.some(c=>c.value==="INV-1001-CONFIRMED")).to.equal(true);});
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Dashboard and library overview
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/workspace
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+  test("Private counts and documents",()=>{expect(res.getBody().stats.documents).to.be.at.least(1);expect(res.getBody().documents.every(d=>d.user_id===bru.getVar("user_id"))).to.equal(true);});
+}

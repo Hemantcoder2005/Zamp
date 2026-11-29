@@ -1,0 +1,16 @@
+meta {
+  name: No separate MCP event stream
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/mcp
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(405); });
+
+}

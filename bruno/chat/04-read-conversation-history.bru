@@ -1,0 +1,16 @@
+meta {
+  name: Read conversation history
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/chats/{{conversation_id}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+  test("Paired messages saved",()=>expect(res.getBody().messages.length).to.equal(2));
+}

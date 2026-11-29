@@ -1,3 +1,6 @@
+import { workspace } from "./workspace.mjs";
+import { mcp } from "./mcp.mjs";
+import { createConversation, ownedConversation, sendMessage } from "./chat.mjs";
 import { Readable } from "node:stream";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -300,6 +303,42 @@ export async function api(req) {
       });
     }
     const user = await session(req);
+    if (p.join("/") === "workspace" && method === "GET")
+      return ok(await workspace(user));
+    if (p.join("/") === "mcp" && ["GET", "POST"].includes(method))
+      return await mcp(req, user);
+    if (p[0] === "chats") {
+      if (p.length === 1 && method === "GET")
+        return ok(
+          (
+            await pool.query(
+              "SELECT id,title,document_ids,created_at,updated_at FROM conversations WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 100",
+              [user.id],
+            )
+          ).rows,
+        );
+      if (p.length === 1 && method === "POST")
+        return ok(await createConversation(user, await jsonBody(req)), 201);
+      if (p.length >= 2) {
+        const conversation = await ownedConversation(user, p[1]);
+        if (p.length === 2 && method === "GET")
+          return ok({
+            ...conversation,
+            messages: (
+              await pool.query(
+                "SELECT id,role,content,citations,gaps,mode,created_at FROM chat_messages WHERE conversation_id=$1 AND user_id=$2 ORDER BY ordinal",
+                [conversation.id, user.id],
+              )
+            ).rows,
+          });
+        if (p.length === 3 && p[2] === "messages" && method === "POST")
+          return ok(
+            await sendMessage(user, conversation.id, await jsonBody(req)),
+            201,
+          );
+      }
+    }
+
     if (p.join("/") === "auth/sign-out" && method === "POST") {
       await pool.query("DELETE FROM sessions WHERE token_hash=$1", [
         user.tokenHash,

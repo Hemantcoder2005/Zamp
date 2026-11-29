@@ -1,0 +1,20 @@
+meta {
+  name: Read owned document evidence
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/mcp
+  body: json
+  auth: none
+}
+
+body:json {
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"document_evidence","arguments":{"document_id":"{{document_id}}"}}}
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+  test("Tool succeeded",()=>expect(res.getBody().result.isError).to.equal(false));
+}

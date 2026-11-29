@@ -1,0 +1,16 @@
+meta {
+  name: List private conversations
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/chats
+  body: none
+  auth: none
+}
+
+tests {
+  test("Expected status", function () { expect(res.getStatus()).to.equal(200); });
+
+}

@@ -66,9 +66,18 @@ request('events','Open committed events',1,'GET','events?once=true&after=0',save
 request('events','Reconnect after saved event',2,'GET','events?once=true&after={{last_event_id}}')
 request('health','Availability',1,'GET','health')
 request('health','Dependencies',2,'GET','health/ready')
+request('workspace','Dashboard and library overview',1,'GET','workspace',test='  test("Private counts and documents",()=>{expect(res.getBody().stats.documents).to.be.at.least(1);expect(res.getBody().documents.every(d=>d.user_id===bru.getVar("user_id"))).to.equal(true);});')
+request('chat','Create conversation',1,'POST','chats',{'document_ids':['{{document_id}}']},save="  bru.setVar('conversation_id',res.getBody().id);",status=201)
+request('chat','Ask document evidence',2,'POST','chats/{{conversation_id}}/messages',{'content':'Find INV-1001-CONFIRMED'},status=201,test='  test("Answer has current evidence",()=>{expect(res.getBody().citations.some(c=>c.value==="INV-1001-CONFIRMED")).to.equal(true);});')
+request('chat','List private conversations',3,'GET','chats')
+request('chat','Read conversation history',4,'GET','chats/{{conversation_id}}',test='  test("Paired messages saved",()=>expect(res.getBody().messages.length).to.equal(2));')
+request('mcp','Initialize document tools',1,'POST','mcp',{'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'bruno','version':'1'}}})
+request('mcp','Discover read only tools',2,'POST','mcp',{'jsonrpc':'2.0','id':2,'method':'tools/list'},test='  test("Tools are read only",()=>expect(res.getBody().result.tools.every(t=>t.annotations.readOnlyHint)).to.equal(true));')
+request('mcp','Read owned document evidence',3,'POST','mcp',{'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'document_evidence','arguments':{'document_id':'{{document_id}}'}}},test='  test("Tool succeeded",()=>expect(res.getBody().result.isError).to.equal(false));')
+request('mcp','No separate MCP event stream',4,'GET','mcp',status=405)
 request('finish','Rerun processing',1,'POST','runs/{{run_id}}/rerun',status=201,save="  bru.setVar('rerun_id',res.getBody().id);")
 request('finish','Sign out',2,'POST','auth/sign-out')
 request('finish','Reject signed out session',3,'GET','auth/session',status=401)
 # Folder ordering defines the executable happy path across the one collection.
-for seq, folder in enumerate(['auth-profile','folders','documents','runs','fields-search','events','health','finish'],1):
+for seq, folder in enumerate(['auth-profile','folders','documents','runs','fields-search','workspace','chat','mcp','events','health','finish'],1):
     (ROOT/folder/'folder.bru').write_text(f'meta {{\n  name: {folder}\n  seq: {seq}\n}}\n')

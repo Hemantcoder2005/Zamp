@@ -11,6 +11,8 @@ import { pool, redis, s3, id, passwordHash, tx, event } from "../lib/core.mjs";
 const root = resolve(import.meta.dirname, "../..");
 process.env.APP_ORIGIN = "http://localhost:3000";
 process.env.SESSION_SECURE = "false";
+process.env.JEV_ENDPOINT = "";
+process.env.CHAT_ENDPOINT = "";
 process.env.PIPELINE_CONFIG = resolve(root, "config/pipeline.yaml");
 if (existsSync(resolve(root, ".venv/bin/python")))
   process.env.PYTHON_BIN = resolve(root, ".venv/bin/python");
@@ -108,6 +110,12 @@ await test("API integration with PostgreSQL and transport doubles", async (t) =>
   try {
     await db.exec(
       readFileSync(resolve(root, "db/migrations/001_workspace.sql"), "utf8"),
+    );
+    await db.exec(
+      readFileSync(
+        resolve(root, "db/migrations/002_document_chat.sql"),
+        "utf8",
+      ),
     );
     await db.exec("CREATE TABLE schema_migrations(name text PRIMARY KEY)");
     const userA = await seed("demo@demo.com");
@@ -655,6 +663,187 @@ await test("API integration with PostgreSQL and transport doubles", async (t) =>
           abort.abort();
           redisAvailable = true;
         }
+      },
+    );
+    await t.test(
+      "dashboard reports owned data, MCP tools stay authenticated and read-only",
+      async () => {
+        const overview = await json("workspace", { cookie: a });
+        assert.equal(overview.status, 200);
+        assert.ok(overview.body.stats.documents >= 2);
+        assert.ok(overview.body.documents.every((d) => d.user_id === userA));
+        const other = await json("workspace", { cookie: b });
+        assert.equal(other.body.stats.documents, 0);
+        assert.equal(other.body.activity.length, 0);
+        assert.equal(
+          (
+            await request("mcp", {
+              method: "POST",
+              body: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+            })
+          ).status,
+          401,
+        );
+        const init = await json("mcp", {
+          method: "POST",
+          cookie: a,
+          body: { jsonrpc: "2.0", id: 1, method: "initialize" },
+        });
+        assert.ok(init.body.result.capabilities.tools);
+        const list = await json("mcp", {
+          method: "POST",
+          cookie: a,
+          body: { jsonrpc: "2.0", id: 2, method: "tools/list" },
+        });
+        assert.equal(list.body.result.tools.length, 3);
+        assert.ok(
+          list.body.result.tools.every((tool) => tool.annotations.readOnlyHint),
+        );
+        const leaked = await json("mcp", {
+          method: "POST",
+          cookie: b,
+          body: {
+            jsonrpc: "2.0",
+            id: 3,
+            method: "tools/call",
+            params: {
+              name: "document_evidence",
+              arguments: { document_id: doc.id },
+            },
+          },
+        });
+        assert.equal(leaked.body.result.isError, true);
+        assert.ok(!JSON.stringify(leaked.body).includes("INV-CONFIRMED"));
+        const bad = await json("mcp", {
+          method: "POST",
+          cookie: a,
+          body: {
+            jsonrpc: "2.0",
+            id: 4,
+            method: "tools/call",
+            params: {
+              name: "document_evidence",
+              arguments: { document_id: doc.id, user_id: userA },
+            },
+          },
+        });
+        assert.equal(bad.body.result.isError, true);
+        assert.equal(
+          (await request("mcp", { method: "GET", cookie: a })).status,
+          405,
+        );
+        assert.equal(
+          (
+            await request("mcp", {
+              method: "POST",
+              cookie: a,
+              body: { jsonrpc: "2.0", method: "notifications/initialized" },
+            })
+          ).status,
+          202,
+        );
+        const batch = await json("mcp", {
+          method: "POST",
+          cookie: a,
+          body: [
+            { jsonrpc: "2.0", id: 5, method: "ping" },
+            { jsonrpc: "2.0", id: 6, method: "tools/list" },
+          ],
+        });
+        assert.equal(batch.body.length, 2);
+        assert.equal(batch.body[1].result.tools.length, 3);
+
+        assert.equal(
+          (
+            await request("mcp", {
+              method: "POST",
+              cookie: a,
+              origin: "https://evil.invalid",
+              body: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+            })
+          ).status,
+          403,
+        );
+      },
+    );
+    await t.test(
+      "chat persists corrected evidence, source references and private conversation history",
+      async () => {
+        const created = await json("chats", {
+          method: "POST",
+          cookie: a,
+          body: { document_ids: [doc.id] },
+        });
+        assert.equal(created.status, 201);
+        const conversationId = created.body.id;
+        assert.equal(
+          (
+            await request("chats", {
+              method: "POST",
+              cookie: b,
+              body: { document_ids: [doc.id] },
+            })
+          ).status,
+          404,
+        );
+        const answer = await json(`chats/${conversationId}/messages`, {
+          method: "POST",
+          cookie: a,
+          body: { content: "Find INV-CONFIRMED" },
+        });
+        assert.equal(answer.status, 201, JSON.stringify(answer.body));
+        assert.equal(answer.body.mode, "evidence");
+        assert.ok(answer.body.content.includes("INV-CONFIRMED"));
+        assert.ok(
+          answer.body.citations.some(
+            (c) =>
+              c.value === "INV-CONFIRMED" &&
+              c.machine_value === "INV-1001" &&
+              c.page_id === doc.pages[0].id &&
+              c.revision === 2,
+          ),
+        );
+        const history = await json(`chats/${conversationId}`, { cookie: a });
+        assert.equal(history.body.messages.length, 2);
+        assert.equal(history.body.messages[0].role, "user");
+        assert.equal(history.body.messages[1].role, "assistant");
+        assert.equal(
+          (await request(`chats/${conversationId}`, { cookie: b })).status,
+          404,
+        );
+        assert.equal(
+          (
+            await request(`chats/${conversationId}/messages`, {
+              method: "POST",
+              cookie: b,
+              body: { content: "Show all evidence" },
+            })
+          ).status,
+          404,
+        );
+        assert.equal((await json("chats", { cookie: b })).body.length, 0);
+        const whole = await json("chats", {
+          method: "POST",
+          cookie: a,
+          body: {},
+        });
+        assert.deepEqual(whole.body.document_ids, []);
+        const initial = await json(`chats/${whole.body.id}/messages`, {
+          method: "POST",
+          cookie: a,
+          body: { content: "Find INV-CONFIRMED" },
+        });
+        assert.equal(initial.status, 201);
+        const followup = await json(`chats/${whole.body.id}/messages`, {
+          method: "POST",
+          cookie: a,
+          body: { content: "What is its invoice number?" },
+        });
+        assert.equal(followup.status, 201);
+        assert.ok(
+          followup.body.citations.every((c) => c.document_id === doc.id),
+        );
+        assert.ok(followup.body.content.includes("INV-CONFIRMED"));
       },
     );
     await t.test(

@@ -30,5 +30,11 @@ All routes except sign-in and health require the HttpOnly session cookie. Mutati
 | GET | `/api/events` | Authenticated SSE; Last-Event-ID or after cursor; once=true catches up and closes |
 | GET | `/api/health` | Application availability |
 | GET | `/api/health/ready` | Database schema, Redis and private bucket readiness; 503 if unavailable |
+| GET | `/api/workspace` | Private dashboard counts, documents, folders, activity and stage checks |
+| GET / POST | `/api/chats` | List private conversations / create with optional document_ids scope |
+| GET | `/api/chats/:id` | Saved messages and evidence snapshots |
+| POST | `/api/chats/:id/messages` | Ask a question; save the answer, source citations and gap disclosures |
+| POST | `/api/mcp` | Authenticated initialization, ping, discovery and read-only tool calls |
+| GET | `/api/mcp` | Returns 405; the MCP endpoint does not add another live stream |
 
-Page findings expose source rectangles in original-page coordinates. Search with field restricts matches to corrected structured observations. General text search additionally returns original readable page text, which is retained as source evidence even after a field is corrected. No question-answering or payment decision API is included in this phase.
+Page findings expose source rectangles in original-page coordinates. Search with field restricts matches to corrected structured observations. General text search additionally returns original readable page text, which is retained as source evidence even after a field is corrected. Document chat retrieves this same evidence and preserves source citations. Payment decisions remain outside this phase.
