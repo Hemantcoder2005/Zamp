@@ -1,0 +1,499 @@
+body {
+  color: #343348;
+}
+.topbar-breadcrumb strong {
+  color: #666374;
+}
+.page-heading h1 {
+  font-size: 29px;
+  color: #494257;
+}
+.page-heading > div > p:last-child:not(.eyebrow) {
+  font-size: 14px;
+  color: #8c8498;
+}
+.eyebrow {
+  color: #9a8aa9;
+}
+.metric-top {
+  font-size: 13px;
+  color: #81738d;
+}
+.metric-value {
+  font-size: 31px;
+  color: #594461;
+}
+.metric-card > p {
+  font-size: 11px;
+  color: #9c8aa8;
+}
+.panel-heading h2,
+.section-heading h2 {
+  font-size: 16px;
+  color: #61516f;
+}
+.panel-heading p {
+  font-size: 12px;
+  color: #9b88a8;
+}
+.hero-copy h2 {
+  font-size: 34px;
+  font-weight: 600;
+  color: #514365;
+}
+.hero-copy > p {
+  font-size: 14px;
+  color: #82758f;
+}
+.hero-label {
+  font-size: 10px;
+  color: #9d87b5;
+}
+.document-name strong {
+  font-size: 13px;
+  color: #866295;
+}
+.document-name small,
+.table-date {
+  font-size: 11px;
+  color: #a389b3;
+}
+.document-table th {
+  font-size: 11px;
+  color: #9e82b1;
+}
+.status-pill {
+  font-size: 11px;
+}
+.document-heading h1 {
+  color: #6c4a81;
+}
+.field-value > strong {
+  font-size: 18px;
+  color: #9e72b9;
+}
+.field-label > span,
+.field-confidence {
+  color: #9a7eac;
+}
+.chat-welcome h1 {
+  color: #615471;
+}
+.chat-welcome-description {
+  font-size: 14px;
+  color: #9684a5;
+}
+.chat-message .message-text {
+  color: #735b81;
+}
+.message-author {
+  font-size: 13px;
+  color: #9573a7;
+}
+.chat-suggestion strong {
+  font-size: 13px;
+  color: #9173a7;
+}
+.chat-suggestion small {
+  font-size: 11px;
+  color: #af9abc;
+}
+.login-card h2 {
+  color: #87629c;
+}
+.login-card label {
+  font-size: 14px;
+  color: #a686b9;
+}
+.login-card > .muted {
+  color: #ab8fbb;
+  font-size: 14px;
+}
+:root {
+  --muted: #77788c;
+  --ink: #303246;
+}
+button {
+  font-size: 14px;
+}
+label {
+  font-size: 14px;
+}
+h1 {
+  font-weight: 650;
+}
+.nav-link {
+  font-size: 14px;
+  color: #787383;
+}
+.nav-link.active {
+  color: #8062b4;
+}
+.workspace-switcher strong {
+  font-size: 13px;
+  color: #5e5c72;
+}
+.workspace-switcher small {
+  font-size: 11px;
+  color: #9a96aa;
+}
+.sidebar-help h3 {
+  font-size: 13px;
+  color: #8d74a9;
+}
+.sidebar-help p,
+.sidebar-help a {
+  font-size: 12px;
+  color: #9a89b1;
+}
+.account-identity strong {
+  font-size: 12px;
+  color: #747084;
+}
+.account-identity small {
+  font-size: 11px;
+  color: #a19baa;
+}
+.topbar-breadcrumb,
+.topbar-actions .connection-label,
+.activity-trigger {
+  font-size: 12px;
+}
+.privacy-label {
+  font-size: 12px;
+  color: #a19aaf;
+}
+.eyebrow,
+.page-heading .eyebrow {
+  font-size: 11px;
+  color: #9b8aac;
+}
+.hero-chat-input input {
+  font-size: 13px;
+}
+.hero-chat-input {
+  margin-top: 21px;
+}
+.hero-suggestions a {
+  font-size: 10px;
+  color: #aa93c2;
+}
+.document-table td {
+  font-size: 13px;
+}
+.document-table td:first-child {
+  min-width: 230px;
+}
+.document-check {
+  font-size: 12px;
+}
+.checks-compact .document-check {
+  font-size: 9px;
+}
+.checks-compact {
+  gap: 8px;
+}
+.timeline-item strong {
+  font-size: 12px;
+  color: #a486b5;
+}
+.timeline-item a,
+.timeline-item small {
+  font-size: 11px;
+  color: #baa0c9;
+}
+.timeline-item time {
+  font-size: 10px;
+  color: #c3afd1;
+}
+.folder-card strong {
+  font-size: 14px;
+  color: #ac89c3;
+}
+.folder-card small {
+  font-size: 12px;
+  color: #b19ac4;
+}
+.folder-color-1 strong {
+  color: #91a3c0;
+}
+.folder-color-2 strong {
+  color: #bd94aa;
+}
+.drive-breadcrumbs {
+  font-size: 13px;
+}
+.filter-tabs button {
+  font-size: 12px;
+}
+.search-input input {
+  font-size: 12px;
+}
+.drive-footer {
+  font-size: 11px;
+}
+.document-card-title > a {
+  font-size: 13px;
+}
+.document-card-info > p {
+  font-size: 11px;
+}
+.empty-state h2 {
+  font-size: 21px;
+  color: #ad8ec2;
+}
+.empty-state p {
+  font-size: 14px;
+  color: #bca2cb;
+}
+.file-limits {
+  font-size: 11px;
+}
+.readiness-banner strong {
+  font-size: 14px;
+  color: #b29a73;
+}
+.readiness-banner p,
+.readiness-banner details {
+  font-size: 12px;
+  color: #bba580;
+}
+.banner-ready strong,
+.banner-ready p {
+  color: #b29ac9;
+}
+.document-heading > div > p:last-child {
+  font-size: 12px;
+}
+.review-section-heading h2 {
+  font-size: 17px;
+  color: #9570ab;
+}
+.review-section-heading p {
+  font-size: 12px;
+  color: #c0a7d0;
+}
+.review-tabs button {
+  font-size: 13px;
+  color: #c1a8d2;
+}
+.field-label > span {
+  font-size: 12px;
+  color: #ae8fc4;
+}
+.field-confidence {
+  font-size: 11px;
+  color: #c7add7;
+}
+.field-evidence > summary {
+  font-size: 11px;
+}
+.source-link {
+  font-size: 10px;
+  color: #b99ace;
+}
+.source-preview-toolbar > span,
+.source-preview-toolbar select,
+.source-caption {
+  font-size: 11px;
+}
+.document-history > h2 {
+  font-size: 17px;
+}
+.document-history > p,
+.document-history label,
+.document-history select {
+  font-size: 12px;
+}
+.order-heading h2 {
+  font-size: 16px;
+}
+.order-heading p {
+  font-size: 12px;
+}
+.order-page-name {
+  font-size: 13px;
+}
+.order-page-name small {
+  font-size: 10px;
+}
+.field-evidence form label,
+.field-evidence form input {
+  font-size: 13px;
+}
+.field-evidence-content > p {
+  font-size: 12px;
+}
+.field-evidence form button {
+  font-size: 12px;
+}
+.readiness-legend > span,
+.readiness-footnote {
+  font-size: 11px;
+}
+.readiness-ring strong {
+  font-size: 30px;
+}
+.readiness-ring small {
+  font-size: 11px;
+}
+.chart-label,
+.chart-count,
+.chart-footer {
+  font-size: 10px;
+}
+.chat-welcome .eyebrow {
+  font-size: 10px;
+}
+.chat-library-note {
+  font-size: 11px;
+}
+.chat-topline strong {
+  font-size: 14px;
+  color: #836593;
+}
+.scope-selector {
+  font-size: 12px;
+}
+.new-conversation,
+.conversation-list a {
+  font-size: 12px;
+}
+.chat-history-search input,
+.history-placeholder {
+  font-size: 11px;
+}
+.chat-history-footer p {
+  font-size: 11px;
+}
+.message-text {
+  font-size: 15px;
+}
+.message-author > span {
+  font-size: 10px;
+}
+.source-card strong {
+  font-size: 11px;
+}
+.source-card small {
+  font-size: 10px;
+}
+.answer-sources > p {
+  font-size: 11px;
+}
+.message-gap {
+  font-size: 11px;
+}
+.chat-composer textarea {
+  font-size: 15px;
+}
+.composer-source-button {
+  font-size: 11px;
+}
+.composer-disclaimer {
+  font-size: 10px;
+}
+.composer-key-hint {
+  font-size: 9px;
+}
+.chat-loading {
+  font-size: 14px;
+}
+.thinking-message {
+  font-size: 13px;
+}
+.thinking-message small {
+  font-size: 11px;
+}
+.profile-form h2 {
+  font-size: 20px;
+  color: #a788b9;
+}
+.profile-form > p {
+  font-size: 14px;
+}
+.profile-summary h2 {
+  color: #a586b8;
+}
+.profile-summary > p {
+  font-size: 13px;
+}
+.profile-privacy p {
+  font-size: 12px;
+}
+.profile-privacy strong {
+  font-size: 14px;
+}
+.login-card input {
+  font-size: 15px;
+  color: #795e8b;
+}
+.login-submit {
+  font-size: 14px;
+}
+.login-story-copy > p {
+  font-size: 16px;
+}
+.login-benefits {
+  font-size: 13px;
+}
+.login-private {
+  font-size: 12px;
+}
+.login-story-foot {
+  font-size: 12px;
+}
+.page-heading h1,
+.document-heading h1 {
+  color: #343344;
+}
+.sidebar-help p {
+  color: #a38bb8;
+}
+.sidebar-help a {
+  color: #9479b2;
+}
+.status-ready {
+  color: #9472b8;
+}
+.status-running {
+  color: #a684be;
+}
+.status-partial {
+  color: #ba9d65;
+}
+.profile-form h2,
+.profile-summary h2 {
+  color: #a67cbd;
+}
+.page-finding-card .text-link {
+  color: #aa80c2;
+}
+.chat-welcome h1 span {
+  background: linear-gradient(100deg, #a384c1, #b68dc2, #9d8ac5);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.folder-card strong,
+.folder-color-1 strong,
+.folder-color-2 strong {
+  color: #9477ac;
+}
+.document-name small,
+.table-date {
+  color: #a98fb9;
+}
+.field-value > strong {
+  color: #9470ad;
+}
+.field-label > span {
+  color: #aa8cbd;
+}
+.login-story h1 {
+  color: #8966a3;
+}
+.profile-form h2,
+.profile-summary h2 {
+  color: #9670a9;
+}

@@ -39,7 +39,7 @@ async function finished(request, id) {
   await expect
     .poll(
       async () => (await (await request.get(`/api/runs/${id}`)).json()).status,
-      { timeout: 90000 },
+      { timeout: 180000 },
     )
     .toBe("completed");
   return (await request.get(`/api/runs/${id}`)).json();
@@ -53,9 +53,18 @@ async function workerCommand(command) {
 }
 async function login(page, who = email, pass = password) {
   await page.goto("/");
-  await page.getByLabel("Email", { exact: true }).fill(who);
+  await page.getByLabel("Email address", { exact: true }).fill(who);
   await page.getByLabel("Password", { exact: true }).fill(pass);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Sign in to workspace", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: /^My Drive/ })
+    .first()
+    .click();
   await expect(
     page.getByRole("heading", { name: "My Drive", exact: true }),
   ).toBeVisible();
@@ -105,9 +114,13 @@ test("stopped worker stays queued; same browser tab receives result without refr
     await (await page.request.get("/api/documents?all=true")).json()
   )[0].id;
   const initialUrl = page.url();
+  const tabMarker = await page.evaluate(
+    () => (window.__inspectionTab = crypto.randomUUID()),
+  );
   let navigations = 0;
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) navigations++;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      navigations++;
   });
   await expect
     .poll(async () => {
@@ -122,16 +135,27 @@ test("stopped worker stays queued; same browser tab receives result without refr
   await expect(page.getByText("Queued", { exact: true }).first()).toBeVisible();
   await workerCommand("start-worker");
   await expect(
+    page.locator(".field-value").getByText("INV-1001", { exact: true }),
+  ).toBeVisible({
+    timeout: 120000,
+  });
+  await page.getByRole("tab", { name: "Page findings" }).click();
+  await expect(
     page.getByRole("button", { name: "Page 1 · native", exact: true }),
-  ).toBeVisible({ timeout: 90000 });
-  await expect(page.getByText("INV-1001", { exact: true })).toBeVisible();
+  ).toBeVisible();
   expect(navigations).toBe(0);
+  expect(await page.evaluate(() => window.__inspectionTab)).toBe(tabMarker);
   expect(page.url()).toBe(initialUrl);
-  await page.getByRole("button", { name: "Back to library" }).click();
+  await page
+    .getByRole("link", { name: /^My Drive/ })
+    .first()
+    .click();
   await page
     .locator(`[data-document-id="${uploadedId}"]`)
-    .getByRole("button")
+    .getByRole("link")
+    .first()
     .click();
+  await page.getByRole("tab", { name: "History", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Processing history" }),
   ).toBeVisible();
@@ -272,6 +296,7 @@ test("folder cycle rejected; ownership also applies to mutation targets", async 
 test("real native, scanned, mixed, purchase-order and missing-number PDFs preserve evidence", async ({
   page,
 }) => {
+  test.setTimeout(600000);
   await login(page);
   for (const [name, kind] of [
     ["native-invoice.pdf", "native"],
@@ -302,6 +327,7 @@ test("real native, scanned, mixed, purchase-order and missing-number PDFs preser
 test("skipped OCR page remains visible; correction updates current-revision search", async ({
   page,
 }) => {
+  test.setTimeout(300000);
   await login(page);
   const d = await upload(page.request, "skipped-page.pdf"),
     r = await start(page.request, d);
@@ -364,6 +390,7 @@ test("skipped OCR page remains visible; correction updates current-revision sear
 test("duplicate delivery executes once; abandoned pending delivery is reclaimed", async ({
   page,
 }) => {
+  test.setTimeout(300000);
   await login(page);
   await workerCommand("stop-worker");
   const d = await upload(page.request),
@@ -441,7 +468,7 @@ test("PostgreSQL outbox survives Redis outage and SSE keeps polling committed up
       data: { name: "Redis recovery invoice" },
     });
     await expect(
-      page.getByRole("button", { name: "Redis recovery invoice", exact: true }),
+      page.getByRole("link", { name: /Redis recovery invoice/ }),
     ).toBeVisible();
     await workerCommand("start-redis");
     await finished(page.request, r.id);

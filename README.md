@@ -1,6 +1,6 @@
 # Invoice workspace
 
-A private invoice library built with Next.js, a Python worker, PostgreSQL, Redis Streams, and MinIO. Originals, page order, processing attempts, field evidence, corrections, and text search stay connected through one document ID.
+A private invoice workspace with a dashboard, organized My Drive, source-linked document review and saved document conversations. Built with Next.js, a Python worker, PostgreSQL, Redis Streams, and MinIO. Originals, page order, processing attempts, field evidence, corrections, and text search stay connected through one document ID.
 
 From this directory:
 
@@ -31,5 +31,9 @@ OCR and Jev start unconfigured. Native text and evidence search work immediately
 - [Architecture and recovery](docs/architecture.md)
 - [Provider contracts and API choices](docs/providers.md)
 - [Repeatable demo](docs/demo.md)
+- [Document chat and the in-application MCP tools](docs/chat-and-mcp.md)
+- [Interface pages and component system](docs/design-system.md)
 - [Public API inventory](docs/api.md)
 - [Verification results and remaining checks](docs/verification.md)
+
+The interface uses separate routes: `/dashboard`, `/drive`, `/documents/:id`, `/chat`, `/chat/:id`, `/profile`, and `/login`. Processing activity lives in the top bar; each document keeps its own history. Chat searches the whole library by default, with an optional invoice scope and original-page citations. If the answer model is unavailable, replies are labeled Evidence search and preserve content-gap warnings.

@@ -1,0 +1,355 @@
+/* Drive */
+.drive-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aaa3b9;
+  font-size: 12px;
+  margin: 0 0 25px;
+}
+.drive-breadcrumbs > a {
+  color: #9d87c4;
+  font-weight: 550;
+}
+.drive-breadcrumbs > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.folders-section {
+  margin-bottom: 30px;
+}
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+.folder-card {
+  position: relative;
+  border: 1px solid #e8e4f3;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #f8f5fe, #fdfcff);
+  padding: 20px 18px;
+}
+.folder-card > a {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+}
+.folder-card > .icon-button {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+}
+.folder-art {
+  color: #c8baea;
+  margin-bottom: 16px;
+  line-height: 0;
+}
+.folder-card strong {
+  font-size: 13px;
+  color: #9b89b8;
+  font-weight: 550;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-card small {
+  font-size: 10px;
+  color: #bbafce;
+  margin-top: 5px;
+}
+.folder-color-1 {
+  border-color: #e3eaf6;
+  background: linear-gradient(125deg, #f2f6fe, #fcfdff);
+}
+.folder-color-1 .folder-art {
+  color: #bdcdeb;
+}
+.folder-color-1 strong {
+  color: #9baac3;
+}
+.folder-color-2 {
+  border-color: #f1e6ec;
+  background: linear-gradient(125deg, #fdf4f8, #fffcfd);
+}
+.folder-color-2 .folder-art {
+  color: #e2bfd1;
+}
+.folder-color-2 strong {
+  color: #bc9dac;
+}
+.files-section {
+  margin-top: 6px;
+}
+.files-section > .section-heading {
+  margin-bottom: 16px;
+}
+.drive-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  margin-bottom: 17px;
+}
+.filter-tabs {
+  display: flex;
+  gap: 3px;
+  background: #eeedf5;
+  padding: 3px;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.filter-tabs button {
+  min-height: 30px;
+  padding: 6px 10px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a59bb5;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.filter-tabs button.selected {
+  background: #fff;
+  color: #9c83c6;
+  border-color: #ebe5f3;
+  box-shadow: 0 2px 3px #33294b06;
+}
+.drive-view-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #e9e5f0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 10px;
+  color: #bbb2ca;
+  min-width: 0;
+}
+.search-input input {
+  min-height: 34px;
+  border: 0;
+  margin: 0;
+  padding: 7px 0;
+  background: transparent;
+  font-size: 11px;
+  box-shadow: none;
+  min-width: 0;
+}
+.search-input > svg {
+  flex: none;
+}
+.view-toggle {
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid #e8e4f0;
+  background: #fff;
+  border-radius: 7px;
+}
+.view-toggle .icon-button {
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  border-radius: 5px;
+}
+.view-toggle .selected {
+  background: #f2edfb;
+  color: #a08ac3;
+}
+.files-section > .document-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.document-checks {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 19px 0;
+}
+.document-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #c0b7cb;
+  font-size: 11px;
+}
+.document-check > span {
+  width: 19px;
+  height: 19px;
+  border: 1px solid #e5dfed;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f8f6fb;
+  color: #c6bdd0;
+}
+.document-check.check-passed {
+  color: #a08abc;
+}
+.check-passed > span {
+  background: #eee7f8;
+  border-color: #e6ddf3;
+  color: #aa90c7;
+}
+.document-check.check-pending {
+  color: #b5a6ca;
+}
+.check-pending > span {
+  background: #f8f4ff;
+  color: #bdabdb;
+  border-color: #ece4f7;
+}
+.checks-compact {
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin: 0;
+}
+.checks-compact .document-check {
+  font-size: 8px;
+  gap: 3px;
+}
+.checks-compact .document-check > span {
+  width: 13px;
+  height: 13px;
+}
+.drive-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #bfb4cd;
+  font-size: 10px;
+  margin-top: 20px;
+}
+.drive-footer a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b09bc6;
+}
+.document-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.document-card {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff;
+  overflow: hidden;
+}
+.document-card-preview {
+  height: 170px;
+  background: linear-gradient(135deg, #f1eef8, #f7f5fc);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.mini-paper {
+  width: 101px;
+  min-height: 132px;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid #e9e3f3;
+  padding: 15px;
+  box-shadow: 0 4px 12px #806f9b0c;
+  transform: rotate(-4deg);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mini-paper-brand {
+  width: 20px;
+  height: 6px;
+  background: #d7c9eb;
+  border-radius: 2px;
+  margin-bottom: 7px;
+}
+.mini-paper-line {
+  display: block;
+  height: 3px;
+  width: 64%;
+  background: #ece7f5;
+  border-radius: 1px;
+}
+.mini-paper-line.long {
+  width: 100%;
+}
+.mini-paper-line.short {
+  width: 45%;
+}
+.mini-paper-rule {
+  height: 1px;
+  background: #f0ecf8;
+  margin: 4px 0;
+}
+.mini-paper-total {
+  width: 35%;
+  height: 5px;
+  background: #dbcced;
+  margin: 9px 0 0 auto;
+}
+.preview-file-type {
+  position: absolute;
+  bottom: 11px;
+  left: 12px;
+  color: #b9aacb;
+  font-size: 9px;
+}
+.document-card-info {
+  padding: 15px;
+}
+.document-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.document-card-title > a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #a18ab8;
+  font-size: 12px;
+  font-weight: 550;
+}
+.document-card-info > p {
+  font-size: 10px;
+  color: #c1b5cc;
+  margin: 1px 0 13px;
+}
+.document-card-info .document-checks {
+  margin-top: 16px;
+}
+.empty-library {
+  border: 1px dashed #dfd6ee;
+  border-radius: 14px;
+  background: linear-gradient(130deg, #fdfbff, #f6f4fb);
+  min-height: 310px;
+}
+.empty-library .empty-state {
+  padding-bottom: 22px;
+}
+.file-limits {
+  color: #bcafcb;
+  font-size: 10px;
+  text-align: center;
+  margin: 0 0 25px;
+}
+.drive-document-preview {
+  height: 145px;
+  width: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 6px 18px;
+}

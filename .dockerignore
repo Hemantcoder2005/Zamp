@@ -6,3 +6,10 @@
 artifacts
 **/__pycache__
 test-results
+
+# Keep browser traces, screenshots and local overrides out of application images.
+**/test-results
+**/playwright-report
+**/.pytest_cache
+**/.env.local
+**/.env.*.local

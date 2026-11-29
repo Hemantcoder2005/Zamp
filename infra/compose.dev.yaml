@@ -9,6 +9,7 @@ services:
     volumes:
       - ./web/app:/app/web/app:ro
       - ./web/lib:/app/web/lib:ro
+      - ./web/components:/app/web/components:ro
       - ./web/instrumentation.js:/app/web/instrumentation.js:ro
       - ./web/tests:/app/web/tests:ro
       - ./web/playwright.config.mjs:/app/web/playwright.config.mjs:ro
