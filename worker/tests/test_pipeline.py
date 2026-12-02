@@ -42,6 +42,27 @@ def test_actual_pdf_inspection(filename, expected):
             assert 'INV-1001' in result['text']
 
 
+def test_inspection_removes_nul_from_native_text_before_jsonb_storage():
+    class Page:
+        rect = fitz.Rect(0, 0, 612, 792)
+
+        def get_text(self, _kind):
+            return {'blocks': [{'type': 0, 'lines': [{'spans': [{'text': 'Invoice number: INV\x001001'}], 'bbox': [10, 20, 200, 40]}]}]}
+
+        def get_image_info(self):
+            return []
+
+    result = inspect_page(Page(), CFG)
+    assert '\x00' not in result['text']
+    assert '\x00' not in json.dumps(result)
+
+
+def test_ocr_removes_nul_from_provider_text():
+    payload = ocr_payload('Invoice number: INV\x001001')
+    regions = parse_ocr(payload, [0, 0, 612, 792], 1)
+    assert regions[0]['text'] == 'Invoice number: INV1001'
+
+
 def test_failed_ocr_skips_immediately_and_preserves_mixed_native_text():
     provider = Provider([httpx.ConnectError('offline')])
     with fitz.open(ROOT / 'bruno/fixtures/mixed-invoice.pdf') as pdf:

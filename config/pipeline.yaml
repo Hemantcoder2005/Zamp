@@ -21,7 +21,7 @@ classification:
   endpoint: ${JEV_ENDPOINT}
   model: ${JEV_MODEL}
   invoice_threshold: 0.85
-  timeout_seconds: 30
+  timeout_seconds: 90
 fields:
   expected: [invoice_number, invoice_date, vendor_name, total_amount, currency]
   required: [invoice_number, invoice_date, vendor_name, total_amount, currency]

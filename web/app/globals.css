@@ -3,9 +3,9 @@
 @import "./styles/dashboard.css";
 @import "./styles/drive.css";
 @import "./styles/documents.css";
-@import "./styles/chat.css";
 @import "./styles/auth.css";
 @import "./styles/typography.css";
 @import "./styles/responsive.css";
+@import "./styles/chat.css";
 @source "./**/*.{js,jsx}";
 @source "../components/**/*.{js,jsx}";

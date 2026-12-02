@@ -116,7 +116,7 @@ export async function session(req) {
   const {
     rows: [u],
   } = await pool.query(
-    "SELECT u.id,u.email,u.name,u.company,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
+    "SELECT u.id,u.email,u.name,u.company,u.role,u.workspace_owner_id,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
     [hash(token)],
   );
   if (!u) fail(401, "Your session has expired");

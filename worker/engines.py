@@ -1,6 +1,7 @@
 """Pure page inspection, provider adapters and evidence-grounded extraction."""
 import base64
 import json
+import logging
 import os
 import re
 import time
@@ -14,7 +15,10 @@ def inspect_page(page, cfg):
         if block['type'] != 0:
             continue
         for line in block['lines']:
-            text = ''.join(s['text'] for s in line['spans']).strip()
+            # PostgreSQL JSONB rejects U+0000 even when the JSON serializer
+            # escapes it. Keep the source page intact, but remove this
+            # non-rendering extraction artifact from searchable evidence.
+            text = ''.join(s['text'] for s in line['spans']).replace('\x00', '').strip()
             if text:
                 regions.append({'text': text, 'bbox': list(line['bbox']), 'source': 'native', 'confidence': 1.0})
     text = '\n'.join(r['text'] for r in regions)
@@ -45,6 +49,9 @@ def parse_ocr(payload, clip, scale):
             raise ValueError('Missing OCR evidence coordinates')
         for i, text in enumerate(texts):
             if not isinstance(text, str) or not text.strip():
+                continue
+            text = text.replace('\x00', '').strip()
+            if not text:
                 continue
             if boxes is not None:
                 box = boxes[i]
@@ -121,6 +128,7 @@ def classify(findings, cfg, client=None):
     # Preserve all local evidence. Bound remote context explicitly instead of silently classifying a prefix.
     if len(json.dumps(evidence)) > 180_000:
         return {'status': 'pending', 'label': 'unknown', 'confidence': 0, 'fields': [], 'reason': 'Evidence exceeds classification context budget'}
+    started = time.monotonic()
     try:
         send = client or httpx
         response = send.post(settings['endpoint'], headers={'Authorization': f"Bearer {os.environ.get('JEV_API_KEY', '')}"}, json={
@@ -148,6 +156,7 @@ def classify(findings, cfg, client=None):
             grounded.append({'name': f['name'], 'machine_value': f['value'], 'page_id': f['page_id'], 'region': region, 'confidence': min(float(f['confidence']), region['confidence'])})
         return {'status': 'complete', 'label': raw['label'], 'confidence': float(raw['confidence']), 'fields': grounded, 'model': settings['model']}
     except Exception as exc:
+        logging.warning('Jev classification unavailable after %.1fs (%s)', time.monotonic() - started, type(exc).__name__)
         return {'status': 'pending', 'label': 'unknown', 'confidence': 0, 'fields': [], 'reason': 'Jev unavailable or invalid response', 'error_type': type(exc).__name__}
 
 

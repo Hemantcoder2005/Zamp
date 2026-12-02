@@ -13,7 +13,7 @@ export function FieldReview({ field: f, documentId, onPage, onChange }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <article className="field-card">
+    <article className="field-card" id={`field-${f.name}`} tabIndex={-1}>
       <div className="field-label">
         <span>{f.name.replaceAll("_", " ")}</span>
         <button className="source-link" onClick={() => onPage(f.page_id)}>

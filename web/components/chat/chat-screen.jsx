@@ -1,599 +1,219 @@
 "use client";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  Plus,
-  Search,
-  MessagesSquare,
-  Sparkles,
-  ArrowUp,
-  FileText,
-  ChevronDown,
-  Check,
-  Paperclip,
-  Library,
-  ShieldCheck,
-  ArrowUpRight,
-  Loader2,
-  AlertTriangle,
-  X,
-  CornerDownLeft,
-  Clock3,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, Check, ChevronDown, Download, FileText, History, Loader2, Mic, MicOff, RotateCcw, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useWorkspace } from "../layout/workspace-provider";
-import { api, command, relativeTime } from "../../lib/client";
-import { ErrorText, Modal, cn, EmptyState, PageMotion } from "../ui/primitives";
-const suggestions = [
-  {
-    icon: Search,
-    title: "Find an invoice",
-    description: "Search by supplier, number, or a detail",
-    question: "Find an invoice from ",
-  },
-  {
-    icon: AlertTriangle,
-    title: "What needs my attention?",
-    description: "See missing fields or unread content",
-    question: "Which invoices need my attention?",
-  },
-  {
-    icon: FileText,
-    title: "Understand an invoice",
-    description: "See the details with their source",
-    question: "Summarize my latest invoice",
-  },
-  {
-    icon: Library,
-    title: "Explore my library",
-    description: "Get a picture of what’s here",
-    question: "What can you tell me about my library?",
-  },
+import { api, command } from "../../lib/client";
+
+const copy = {
+  en: { title: "Ask about invoices", sub: "Answers come from your invoices and show the page.", this: "This invoice", all: "All invoices", new: "New conversation", history: "Conversations", ignored: "Ignored files", today: "Today", week: "This week", older: "Older", placeholder: "Type invoice number, seller name, or tap a question above", send: "Send question", stop: "Stop", retry: "Try again", listening: "Listening…", voice: "Speak your question", source: "View page", review: "Fix this field", again: "Check again", ignore: "Ignore this file", undo: "Undo ignore", edited: "Edited by you", more: "Show more", less: "Show less", download: "Download CSV", noHistory: "Your conversations will appear here.", check: "This is for checking. It does not approve payment.", processing: "Still reading this file", noVoice: "Voice input is unavailable in this browser.", error: "Could not answer. Please try again.", nonInvoice: "This file does not look like an invoice", compare: "Differences", choose: "Choose an invoice" },
+  hi: { title: "इनवॉइस के बारे में पूछें", sub: "जवाब आपके इनवॉइस से आते हैं और पेज दिखाते हैं।", this: "यह इनवॉइस", all: "सभी इनवॉइस", new: "नई बातचीत", history: "बातचीत", ignored: "अनदेखी फ़ाइलें", today: "आज", week: "इस हफ्ते", older: "पुरानी", placeholder: "इनवॉइस नंबर या विक्रेता लिखें, या ऊपर सवाल चुनें", send: "सवाल भेजें", stop: "रोकें", retry: "फिर कोशिश करें", listening: "सुन रहे हैं…", voice: "बोलकर पूछें", source: "पेज देखें", review: "यह जानकारी ठीक करें", again: "फिर जाँचें", ignore: "इस फ़ाइल को अनदेखा करें", undo: "वापस लाएँ", edited: "आपने बदला", more: "और दिखाएँ", less: "कम दिखाएँ", download: "CSV डाउनलोड करें", noHistory: "आपकी बातचीत यहाँ दिखेगी।", check: "यह जाँच के लिए है। इससे भुगतान मंज़ूर नहीं होता।", processing: "इस फ़ाइल को अभी पढ़ रहे हैं", noVoice: "इस ब्राउज़र में आवाज़ से पूछना उपलब्ध नहीं है।", error: "जवाब नहीं मिला। फिर कोशिश करें।", nonInvoice: "यह फ़ाइल इनवॉइस जैसी नहीं लगती", compare: "अंतर", choose: "इनवॉइस चुनें" },
+  hinglish: { title: "Invoice ke baare mein poocho", sub: "Jawab aapke invoices se aate hain aur page dikhate hain.", this: "Ye invoice", all: "Sab invoices", new: "Nayi baat", history: "Baatein", ignored: "Ignore ki files", today: "Aaj", week: "Is hafte", older: "Purani", placeholder: "Invoice number ya seller likho, ya upar sawal chuno", send: "Sawal bhejo", stop: "Roko", retry: "Phir koshish karo", listening: "Sun rahe hain…", voice: "Bolkar poocho", source: "Page dekho", review: "Ye detail theek karo", again: "Phir check karo", ignore: "Is file ko ignore karo", undo: "Wapas lao", edited: "Aapne badla", more: "Aur dikhao", less: "Kam dikhao", download: "CSV download karo", noHistory: "Aapki baatein yahan dikhenge.", check: "Ye checking ke liye hai. Isse payment approve nahi hota.", processing: "Is file ko abhi padh rahe hain", noVoice: "Is browser me voice input nahi hai.", error: "Jawab nahi mila. Phir koshish karo.", nonInvoice: "Ye file invoice nahi lagti", compare: "Farak", choose: "Invoice chuno" },
+};
+const starters = [
+  { icon: Search, text: { en: "Which invoices need my check?", hi: "किन इनवॉइस की जाँच चाहिए?", hinglish: "Kaunse invoice check karne hain?" } },
+  { icon: FileText, text: { en: "Who is the seller?", hi: "विक्रेता कौन है?", hinglish: "Seller kaun hai?" }, all: { en: "Top sellers this month", hi: "इस महीने के बड़े विक्रेता", hinglish: "Is mahine top sellers" } },
+  { icon: FileText, text: { en: "What is the total of this invoice?", hi: "इस इनवॉइस की कुल राशि क्या है?", hinglish: "Is invoice ka total kya hai?" }, all: { en: "Total of all invoices this month", hi: "इस महीने के सभी इनवॉइस की कुल राशि", hinglish: "Is mahine ka total batao" } },
+  { icon: History, text: { en: "Invoices from this month", hi: "इस महीने के इनवॉइस", hinglish: "Is mahine ke invoice" } },
+  { icon: Search, text: { en: "Invoices with a missing total", hi: "किन इनवॉइस में कुल राशि नहीं है?", hinglish: "Kaunse invoice me total missing hai?" } },
+  { icon: Search, text: { en: "Find invoice number ___", hi: "इनवॉइस नंबर ___ ढूँढें", hinglish: "Invoice number ___ dhoondo" }, draft: true },
 ];
+const statusLabels = { needs_check: "Needs your check", looks_good: "Looks good", unreadable: "Could not read", not_read: "Not read yet", processing: "Still reading", non_invoice: "Other files" };
+const parsed = (message) => {
+  if (message.answer?.version === 2) return message.answer;
+  try { const answer = JSON.parse(message.content); return answer?.version === 2 ? answer : null; } catch { return null; }
+};
+const dayGroup = (value) => {
+  const days = (Date.now() - new Date(value).getTime()) / 86400000;
+  return days < 1 && new Date(value).toDateString() === new Date().toDateString() ? "today" : days < 7 ? "week" : "older";
+};
+
 export function ChatScreen() {
-  const { id } = useParams(),
-    params = useSearchParams(),
-    router = useRouter(),
-    { data, user, version, refresh } = useWorkspace();
-  const [conversations, setConversations] = useState([]),
-    [messages, setMessages] = useState([]),
-    [conversation, setConversation] = useState(null),
-    [draft, setDraft] = useState(params.get("q") || ""),
-    [scope, setScope] = useState(
-      params.get("document") ? [params.get("document")] : [],
-    ),
-    [scopeOpen, setScopeOpen] = useState(false),
-    [historyOpen, setHistoryOpen] = useState(false),
-    [scopeQuery, setScopeQuery] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [historyQuery, setHistoryQuery] = useState(""),
-    [loading, setLoading] = useState(!!id);
-  const textarea = useRef(),
-    bottom = useRef(),
-    sending = useRef(false),
-    mounted = useRef(true),
-    reduced = useReducedMotion();
+  const { id } = useParams();
+  const params = useSearchParams();
+  const router = useRouter();
+  const { user, version, refresh } = useWorkspace();
+  const openId = params.get("document");
+  const [language, setLanguage] = useState("en");
+  const words = copy[language];
+  const [scope, setScope] = useState(openId ? [openId] : []);
+  const [documents, setDocuments] = useState([]);
+  const [ignoredDocs, setIgnoredDocs] = useState([]);
+  const [conversations, setConversations] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState(params.get("q") || "");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(!!id);
+  const [error, setError] = useState("");
+  const [lastFailed, setLastFailed] = useState("");
+  const [showMore, setShowMore] = useState({});
+  const [mobileHistory, setMobileHistory] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [ignored, setIgnored] = useState(null);
+  const [source, setSource] = useState(null);
+  const request = useRef(null);
+  const voice = useRef(null);
+  const bottom = useRef(null);
+  const input = useRef(null);
+  const mounted = useRef(true);
+
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
+  useEffect(() => { setScope(openId ? [openId] : []); }, [openId]);
   useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  useEffect(() => {
-    let cancelled = false;
-    api("chats")
-      .then((c) => !cancelled && setConversations(c))
-      .catch((e) => !cancelled && setError(e.message));
-    return () => {
-      cancelled = true;
-    };
+    let active = true;
+    Promise.all([api("chats"), api("chats/documents"), api("chats/ignored")]).then(([history, docs, ignoredFiles]) => {
+      if (active) { setConversations(history); setDocuments(docs); setIgnoredDocs(ignoredFiles); }
+    }).catch((cause) => active && setError(cause.message));
+    return () => { active = false; };
   }, [version]);
   useEffect(() => {
-    if (!id) {
-      if (!sending.current) {
-        setMessages([]);
-        setConversation(null);
-      }
-      return;
-    }
-    if (sending.current) return;
-    let cancelled = false;
-    if (conversation?.id !== id) setLoading(true);
-    api(`chats/${id}`)
-      .then((c) => {
-        if (!cancelled && !sending.current) {
-          if (mounted.current) setConversation(c);
-          setScope(c.document_ids);
-          setMessages(c.messages);
-          setError("");
-        }
-      })
-      .catch((e) => !cancelled && setError(e.message))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [id, version]);
-  useEffect(() => {
-    bottom.current?.scrollIntoView({
-      behavior: reduced ? "instant" : "smooth",
-      block: "end",
-    });
-  }, [messages.length, busy, reduced]);
-  async function send(e) {
-    e?.preventDefault();
-    const question = draft.trim();
-    if (!question || sending.current) return;
-    sending.current = true;
-    setBusy(true);
-    setError("");
-    setDraft("");
-    setMessages((m) => [
-      ...m,
-      { id: `local-${Date.now()}`, role: "user", content: question },
-    ]);
+    if (!id) { setMessages([]); setLoading(false); return; }
+    let active = true;
+    setLoading(true);
+    api(`chats/${id}`).then((chat) => {
+      if (active) { setMessages(chat.messages); setScope(chat.document_ids); setError(""); }
+    }).catch((cause) => active && setError(cause.message)).finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [id]);
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
+
+  async function sendQuestion(raw) {
+    const question = String(raw ?? draft).trim();
+    if (!question || busy) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true); setError(""); setLastFailed(""); setDraft("");
+    const local = { id: `local-${Date.now()}`, role: "user", content: question };
+    setMessages((current) => [...current, local]);
     try {
       let chatId = id;
       if (!chatId) {
-        const c = await command("chats", "POST", { document_ids: scope });
-        chatId = c.id;
-        if (mounted.current) setConversation(c);
+        const created = await api("chats", { method: "POST", body: JSON.stringify({ document_ids: scope, initial_question: question }), signal: controller.signal });
+        chatId = created.id;
+        if (!mounted.current) return;
+        if (created.reused) { router.replace(`/chat/${chatId}`); return; }
       }
-      const response = await command(`chats/${chatId}/messages`, "POST", {
-        content: question,
-      });
-      if (!mounted.current) {
-        refresh();
-        return;
-      }
-      setMessages((m) => [...m, response]);
+      const answer = await api(`chats/${chatId}/messages`, { method: "POST", body: JSON.stringify({ content: question }), signal: controller.signal });
+      if (!mounted.current) return;
+      setMessages((current) => [...current, answer]);
       refresh();
       if (!id) router.replace(`/chat/${chatId}`);
-    } catch (e) {
+    } catch (cause) {
       if (!mounted.current) return;
-      setError(e.message);
-      setDraft(question);
-      setMessages((m) => (m.at(-1)?.role === "user" ? m.slice(0, -1) : m));
-    } finally {
-      sending.current = false;
-      setBusy(false);
-    }
+      setMessages((current) => current.filter((message) => message.id !== local.id));
+      if (cause.name !== "AbortError") { setError(cause.message || words.error); setLastFailed(question); setDraft(question); }
+    } finally { request.current = null; if (mounted.current) setBusy(false); }
   }
-  const scopeDocs = data?.documents.filter((d) => scope.includes(d.id)) || [],
-    scopeLabel =
-      scope.length === 1
-        ? scopeDocs[0]?.name || "Selected invoice"
-        : scope.length
-          ? `${scope.length} selected invoices`
-          : "Whole library";
-  const scopedDocuments =
-    data?.documents.filter((d) =>
-      `${d.name} ${d.vendor || ""}`
-        .toLowerCase()
-        .includes(scopeQuery.toLowerCase()),
-    ) || [];
-  return (
-    <div className="chat-workspace">
-      <aside className="chat-history-sidebar">
-        <Link href="/chat" className="new-conversation">
-          <Plus size={17} />
-          New conversation
-        </Link>
-        <label className="chat-history-search">
-          <Search size={14} />
-          <input
-            aria-label="Search conversations"
-            placeholder="Search conversations"
-            value={historyQuery}
-            onChange={(e) => setHistoryQuery(e.target.value)}
-          />
-        </label>
-        <p className="nav-caption">YOUR CONVERSATIONS</p>
-        <nav aria-label="Conversation history" className="conversation-list">
-          {conversations
-            .filter((c) =>
-              c.title.toLowerCase().includes(historyQuery.toLowerCase()),
-            )
-            .map((c) => (
-              <Link
-                href={`/chat/${c.id}`}
-                key={c.id}
-                className={cn(id === c.id && "active")}
-              >
-                <MessagesSquare size={15} />
-                <span>{c.title}</span>
-              </Link>
-            ))}
-          {!conversations.length && (
-            <p className="history-placeholder">
-              A good question is a good start. Your conversations will appear
-              here.
-            </p>
-          )}
-        </nav>
-        <div className="chat-history-footer">
-          <ShieldCheck size={16} />
-          <p>
-            Only your documents.
-            <br />
-            <span>Always linked to evidence.</span>
-          </p>
-        </div>
-      </aside>
-      <section className="chat-main">
-        <header className="chat-topline">
-          <div>
-            <span className="chat-title-icon">
-              <Sparkles size={18} />
-            </span>
-            <strong>
-              <span className="chat-desktop-title">Document assistant</span>
-              <span className="chat-mobile-title">Chat</span>
-            </strong>
-            <span className="beta-badge">WITH SOURCES</span>
-          </div>
-          <button
-            disabled={busy || !!id}
-            onClick={() => setScopeOpen(true)}
-            className="scope-selector"
-            aria-label="Select document scope"
-          >
-            <Library size={15} />
-            <span>{scopeLabel}</span>
-            {!id && <ChevronDown size={14} />}
-          </button>
-          <button
-            className="icon-button chat-mobile-history"
-            aria-label="Conversation history"
-            onClick={() => setHistoryOpen(true)}
-          >
-            <MessagesSquare size={18} />
-          </button>
-        </header>
-        <div
-          className={cn("chat-scroll", !messages.length && "chat-scroll-empty")}
-        >
-          {!messages.length && !loading ? (
-            <PageMotion className="chat-welcome">
-              <span className="chat-welcome-mark">
-                <Sparkles size={32} strokeWidth={1.5} />
-              </span>
-              <p className="eyebrow">YOUR KNOWLEDGE. ONE CONVERSATION.</p>
-              <h1>
-                What would you like
-                <br />
-                to <span>find out?</span>
-              </h1>
-              <p className="chat-welcome-description">
-                Ask your documents a question.
-                <br />
-                We’ll bring the answer and its source together.
-              </p>
-              <div className="chat-suggestion-grid">
-                {suggestions.map(
-                  ({ icon: Icon, title, description, question }) => (
-                    <button
-                      key={title}
-                      className="chat-suggestion"
-                      onClick={() => {
-                        setDraft(question);
-                        textarea.current?.focus();
-                      }}
-                    >
-                      <span>
-                        <Icon size={19} />
-                        <ArrowUpRight size={14} />
-                      </span>
-                      <strong>{title}</strong>
-                      <small>{description}</small>
-                    </button>
-                  ),
-                )}
-              </div>
-              <p className="chat-library-note">
-                <Library size={14} />
-                {data?.stats.documents || 0} documents in your private library{" "}
-                {scope.length > 0 && `· ${scope.length} selected`}
-              </p>
-            </PageMotion>
-          ) : loading ? (
-            <div className="chat-loading">
-              <Loader2 size={22} className="spin" />
-              Opening your conversation…
-            </div>
-          ) : (
-            <div className="messages" aria-live="polite">
-              {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} user={user} />
-              ))}
-              {busy && (
-                <div className="chat-message assistant-message">
-                  <span className="assistant-avatar">
-                    <Sparkles size={18} />
-                  </span>
-                  <div className="thinking-message">
-                    <span>Looking through your evidence</span>
-                    <span className="thinking-dots">
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <small>Checking readable text and source references.</small>
-                  </div>
-                </div>
-              )}
-              <div ref={bottom} />
-            </div>
-          )}
-        </div>
-        <div className="chat-composer-area">
-          <ErrorText error={error} />
-          {scope.length > 0 && (
-            <div className="scope-chips">
-              {scopeDocs.map((d) => (
-                <span key={d.id}>
-                  <FileText size={13} />
-                  {d.name}
-                  {!id && (
-                    <button
-                      className="icon-button"
-                      aria-label={`Remove ${d.name} from scope`}
-                      onClick={() =>
-                        setScope((s) => s.filter((x) => x !== d.id))
-                      }
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-          <form className="chat-composer" onSubmit={send}>
-            <label className="sr-only" htmlFor="chat-question">
-              Ask a question about your documents
-            </label>
-            <textarea
-              id="chat-question"
-              ref={textarea}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={
-                scope.length
-                  ? "Ask about these documents…"
-                  : "Ask anything about your documents…"
-              }
-              maxLength={4000}
-              rows={2}
-              disabled={loading}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  if (!busy) e.currentTarget.form.requestSubmit();
-                }
-              }}
-            />
-            <div className="composer-toolbar">
-              <button
-                type="button"
-                className="composer-source-button"
-                disabled={busy || !!id}
-                onClick={() => setScopeOpen(true)}
-              >
-                <Paperclip size={17} />
-                <span>
-                  {scope.length ? "Selected documents" : "All documents"}
-                </span>
-              </button>
-              <span className="composer-key-hint">
-                Enter to send · Shift + Enter for a new line
-              </span>
-              <button
-                type="submit"
-                className="send-button"
-                aria-label="Send message"
-                disabled={!draft.trim() || busy || loading}
-              >
-                {busy ? (
-                  <Loader2 size={18} className="spin" />
-                ) : (
-                  <ArrowUp size={20} />
-                )}
-              </button>
-            </div>
-          </form>
-          <p className="composer-disclaimer">
-            <ShieldCheck size={12} />
-            Answers use your readable evidence. Check the sources for important
-            details.
-          </p>
-        </div>
-      </section>
-      <Modal
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        title="Your conversations"
-        description="Pick up where you left off, with the sources right beside you."
-      >
-        <nav
-          className="conversation-list mobile-conversation-list"
-          aria-label="Saved conversations"
-        >
-          {conversations.map((c) => (
-            <Link
-              key={c.id}
-              href={`/chat/${c.id}`}
-              onClick={() => setHistoryOpen(false)}
-            >
-              <MessagesSquare size={16} />
-              <span>{c.title}</span>
-            </Link>
-          ))}
-          {!conversations.length && (
-            <p className="history-placeholder">
-              Your first conversation will appear here.
-            </p>
-          )}
-        </nav>
-        <div className="modal-actions">
-          <button onClick={() => setHistoryOpen(false)}>Close</button>
-          <Link
-            href="/chat"
-            className="primary"
-            onClick={() => setHistoryOpen(false)}
-          >
-            New conversation
-          </Link>
-        </div>
-      </Modal>
-      <Modal
-        open={scopeOpen}
-        onOpenChange={setScopeOpen}
-        title="Where should we look?"
-        description="Search your whole library, or focus on specific invoices. Scope is fixed once a conversation starts."
-      >
-        <div className="scope-modal">
-          <button
-            className={cn("whole-library-option", !scope.length && "selected")}
-            onClick={() => setScope([])}
-          >
-            <Library size={20} />
-            <span>
-              <strong>My whole library</strong>
-              <small>Find information across all your documents</small>
-            </span>
-            {!scope.length && <Check size={18} />}
-          </button>
-          <label className="search-input">
-            <Search size={16} />
-            <input
-              aria-label="Find documents to add"
-              value={scopeQuery}
-              onChange={(e) => setScopeQuery(e.target.value)}
-              placeholder="Find a document…"
-            />
-          </label>
-          <div className="scope-documents">
-            {scopedDocuments.map((d) => (
-              <label key={d.id}>
-                <input
-                  type="checkbox"
-                  checked={scope.includes(d.id)}
-                  disabled={!scope.includes(d.id) && scope.length >= 20}
-                  onChange={(e) =>
-                    setScope((s) =>
-                      e.target.checked
-                        ? [...s, d.id]
-                        : s.filter((x) => x !== d.id),
-                    )
-                  }
-                />
-                <FileText size={18} />
-                <span>
-                  {d.name}
-                  <small>{d.vendor || `${d.page_count} pages`}</small>
-                </span>
-              </label>
-            ))}
-            {!scopedDocuments.length && (
-              <p className="muted">
-                No matching documents. Add an invoice in My Drive.
-              </p>
-            )}
-          </div>
-          <div className="modal-actions">
-            <button className="primary" onClick={() => setScopeOpen(false)}>
-              Use {scope.length ? `${scope.length} documents` : "whole library"}
-            </button>
-          </div>
-        </div>
-      </Modal>
-    </div>
-  );
-}
-function ChatMessage({ message, user }) {
-  const assistant = message.role === "assistant";
-  const citations = (message.citations || []).filter(
-    (c, i, all) =>
-      all.findIndex(
-        (other) =>
-          other.document_id === c.document_id &&
-          other.page_id === c.page_id &&
-          other.revision === c.revision,
-      ) === i,
-  );
-  return (
-    <div
-      className={cn(
-        "chat-message",
-        assistant ? "assistant-message" : "user-message",
-      )}
-    >
-      <span className={assistant ? "assistant-avatar" : "user-avatar"}>
-        {assistant ? <Sparkles size={18} /> : user?.name?.[0] || "Y"}
-      </span>
-      <div className="message-content">
-        <div className="message-author">
-          {assistant ? "Zamp" : user?.name || "You"}
-          {assistant && message.mode === "evidence" && (
-            <span>Evidence search</span>
-          )}
-          {assistant && message.mode === "model" && (
-            <span>AI · with sources</span>
-          )}
-        </div>
-        <div className="message-text">{message.content}</div>
-        {assistant && message.citations?.length > 0 && (
-          <div className="answer-sources">
-            <p>
-              <FileText size={13} />
-              Sources · {citations.length}
-            </p>
-            <div>
-              {citations.map((c, i) => (
-                <Link
-                  key={`${c.id}-${i}`}
-                  href={`/documents/${c.document_id}?page=${c.page_id}`}
-                  className="source-card"
-                >
-                  <span className="source-index">{i + 1}</span>
-                  <span>
-                    <strong>{c.document_name}</strong>
-                    <small>
-                      Page {c.page} · revision {c.revision}
-                      {c.corrected ? " · human confirmed" : ""}
-                    </small>
-                  </span>
-                  <ArrowUpRight size={14} />
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-        {assistant && message.gaps?.length > 0 && (
-          <div className="message-gap">
-            <AlertTriangle size={15} />
-            <span>
-              {message.gaps.length} document or page warnings. Unread content
-              may change the answer.{" "}
-              {message.gaps
-                .slice(0, 2)
-                .map(
-                  (g) =>
-                    g.message ||
-                    `${g.name}, page ${g.position}: incomplete or uncertain content`,
-                )
-                .join(" ")}
-            </span>
-          </div>
-        )}
+
+  function stop() { request.current?.abort(); setBusy(false); }
+  function startVoice() {
+    if (listening) { voice.current?.stop(); setListening(false); return; }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) { setError(words.noVoice); return; }
+    const recognition = new SpeechRecognition();
+    recognition.lang = language === "en" ? "en-IN" : "hi-IN";
+    recognition.interimResults = false;
+    recognition.onresult = (event) => { const heard = event.results[0]?.[0]?.transcript; if (heard) { setDraft(heard); sendQuestion(heard); } };
+    recognition.onerror = () => { setListening(false); setError(words.error); };
+    recognition.onend = () => setListening(false);
+    voice.current = recognition; setListening(true); recognition.start();
+  }
+  async function ignoreFile(documentId, archived) {
+    try {
+      await command(`chats/documents/${documentId}/archive`, "POST", { archived });
+      setIgnored(archived ? documentId : null);
+      refresh();
+    } catch (cause) { setError(cause.message); }
+  }
+  async function download(chatId, messageId) {
+    try {
+      const response = await fetch(`/api/chats/${chatId}/export/${messageId}`);
+      if (!response.ok) { const body = await response.json(); throw Error(body.error || words.error); }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a"); link.href = url; link.download = "invoice-chat-results.csv"; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) { setError(cause.message); }
+  }
+  async function openSource(card) {
+    if (!card.pageId) { setError(words.error); return; }
+    setSource({ card, loading: true });
+    try {
+      const detail = await api(`chats/documents/${card.id}/pages/${card.pageId}`);
+      setSource({ card, detail });
+    } catch (cause) { setSource({ card, error: cause.message }); }
+  }
+  const currentInvoice = scope.length === 1 ? documents.find((document) => document.id === scope[0]) : null;
+  const history = ["today", "week", "older"].map((group) => ({ group, items: conversations.filter((chat) => dayGroup(chat.updated_at) === group) }));
+  return <div className="chat-workspace">
+    <aside className={`chat-history-sidebar ${mobileHistory ? "open" : ""}`}>
+      <div className="chat-history-head"><strong>{words.history}</strong><button type="button" className="chat-close-history" onClick={() => setMobileHistory(false)} aria-label="Close"><X /></button></div>
+      <Link className="new-conversation" href="/chat" onClick={() => setMobileHistory(false)}><Sparkles size={18} />{words.new}</Link>
+      <nav className="conversation-list" aria-label={words.history}>
+        {history.map(({ group, items }) => items.length ? <div key={group} className="conversation-group"><h2>{words[group]}</h2>{items.map((chat) => <Link key={chat.id} href={`/chat/${chat.id}`} className={id === chat.id ? "active" : ""} onClick={() => setMobileHistory(false)}>{chat.title}</Link>)}</div> : null)}
+        {!conversations.length && <p>{words.noHistory}</p>}
+      </nav>
+      {ignoredDocs.length > 0 && <div className="chat-ignored-list"><h2>{words.ignored}</h2>{ignoredDocs.map((item) => <div key={item.id}><span>{item.name}</span><button type="button" onClick={() => ignoreFile(item.id, false)}>{words.undo}</button></div>)}</div>}
+    </aside>
+    <section className="chat-main">
+      <header className="chat-topline">
+        <div><span className="chat-title-icon"><Sparkles size={22} /></span><div><h1>{words.title}</h1><p>{words.sub}</p></div></div>
+        <div className="chat-top-actions"><select aria-label="Language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option></select><button type="button" className="chat-mobile-history" onClick={() => setMobileHistory(true)} aria-label={words.history}><History size={20} /></button></div>
+      </header>
+      <div className="chat-scope" role="group" aria-label="Invoice scope">
+        <button type="button" className={scope.length === 1 ? "selected" : ""} disabled={!currentInvoice && !openId} onClick={() => { if (id) router.push(`/chat?document=${scope[0] || openId}`); else if (openId) setScope([openId]); }}>{words.this}{currentInvoice ? ` · ${currentInvoice.name}` : ""}</button>
+        <button type="button" className={!scope.length ? "selected" : ""} onClick={() => { if (id) router.push("/chat"); else setScope([]); }}>{words.all}</button>
       </div>
-    </div>
-  );
+      <div className="chat-scroll">
+        {!messages.length && !loading && <div className="chat-welcome"><h2>{words.title}</h2><p>{words.sub}</p><div className="chat-starter-grid">{starters.map(({ icon: Icon, text, all, draft: fill }) => {
+          const label = (!scope.length && all ? all : text)[language];
+          return <button type="button" key={text.en} onClick={() => { if (fill) { setDraft(language === "hi" ? "इनवॉइस नंबर " : "Find invoice number "); input.current?.focus(); } else sendQuestion(label); }}><Icon size={22} /><span>{label}</span><ArrowUp size={18} /></button>;
+        })}</div></div>}
+        {loading && <div className="chat-loading"><Loader2 className="spin" />Opening…</div>}
+        {!!messages.length && <div className="messages" aria-live="polite">{messages.map((message) => <ChatMessage key={message.id} message={message} user={user} words={words} language={language} expanded={!!showMore[message.id]} onExpand={() => setShowMore((current) => ({ ...current, [message.id]: !current[message.id] }))} onQuestion={sendQuestion} onIgnore={ignoreFile} onSource={openSource} onDownload={() => download(id, message.id)} />)}
+          {busy && <div className="chat-wait"><Loader2 className="spin" />{words.processing}<button type="button" onClick={stop}>{words.stop}</button></div>}
+          <div ref={bottom} /></div>}
+      </div>
+      <div className="chat-composer-area">
+        {ignored && <div className="chat-undo">{words.nonInvoice}<button type="button" onClick={() => ignoreFile(ignored, false)}>{words.undo}</button></div>}
+        {error && <div role="alert" className="chat-error">{error}{lastFailed && <button type="button" onClick={() => sendQuestion(lastFailed)}><RotateCcw size={16} />{words.retry}</button>}</div>}
+        <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); sendQuestion(); }}>
+          <label className="sr-only" htmlFor="chat-question">{words.title}</label><textarea id="chat-question" ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={words.placeholder} rows={2} maxLength={4000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); sendQuestion(); } }} />
+          <div className="chat-composer-actions"><button type="button" onClick={startVoice} aria-label={listening ? words.stop : words.voice}>{listening ? <MicOff /> : <Mic />}</button><button type="submit" className="chat-send" disabled={!draft.trim() || busy} aria-label={words.send}><ArrowUp /></button></div>
+        </form><p className="composer-disclaimer"><ShieldCheck size={18} />{words.check}</p>
+      </div>
+    </section>
+    {source && <div className="chat-source-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSource(null); }}><section className="chat-source-dialog" role="dialog" aria-modal="true" aria-label={words.source}><header><strong>{source.card.name} · {words.source} {source.detail?.position || source.card.page}</strong><button type="button" onClick={() => setSource(null)} aria-label="Close"><X /></button></header>{source.loading ? <p><Loader2 className="spin" /> Opening page…</p> : source.error ? <p role="alert">{source.error}</p> : <><div className="chat-source-image">{source.detail.mime === "application/pdf" ? <iframe title={source.card.name} src={`${source.detail.preview_url}#page=${source.detail.original_page}`} /> : <div className="chat-source-image-wrap"><img src={source.detail.preview_url} alt={`Page ${source.detail.position} of ${source.card.name}`} />{source.card.region && source.detail.width && source.detail.height && <span className="chat-source-highlight" style={{ left: `${source.card.region[0] / source.detail.width * 100}%`, top: `${source.card.region[1] / source.detail.height * 100}%`, width: `${(source.card.region[2] - source.card.region[0]) / source.detail.width * 100}%`, height: `${(source.card.region[3] - source.card.region[1]) / source.detail.height * 100}%` }} />}</div>}</div><p className="chat-source-text">{source.detail.text}</p>{user?.role !== "staff" && <Link href={`/documents/${source.card.id}?page=${source.card.pageId}`} onClick={() => setSource(null)}>{words.review}</Link>}</>}</section></div>}
+  </div>;
+}
+
+function ChatMessage({ message, user, words, language, expanded, onExpand, onQuestion, onIgnore, onSource, onDownload }) {
+  if (message.role === "user") return <div className="chat-question"><span>{user?.name || "You"}</span><p>{message.content}</p></div>;
+  const answer = parsed(message);
+  if (!answer) return <div className="chat-answer"><p className="chat-answer-headline">{message.content}</p></div>;
+  const cards = expanded ? answer.cards : answer.cards?.slice(0, 5);
+  const groups = answer.groups || [];
+  return <article className="chat-answer"><h2 className="chat-answer-headline">{answer.headline}</h2>
+    {answer.steps && <ol className="chat-help-steps">{answer.steps.map((step) => <li key={step}>{step}</li>)}</ol>}
+    {answer.action && <Link href={answer.action.href} className="chat-action-link">{answer.action.label}</Link>}
+    {groups.map((group) => <section className="chat-result-group" key={group.status}><h3>{statusLabels[group.status] || group.label} ({group.count})</h3><div className="chat-card-list">{cards?.filter((card) => card.status === group.status).map((card) => <InvoiceCard key={card.id} card={card} words={words} staff={user?.role === "staff"} onIgnore={onIgnore} onSource={onSource} />)}</div></section>)}
+    {answer.cards?.length > 5 && <button type="button" className="chat-more" onClick={onExpand}>{expanded ? words.less : `${words.more} (${answer.cards.length - 5})`} <ChevronDown size={18} /></button>}
+    {answer.choose?.length > 0 && <div className="chat-choices"><strong>{words.choose}</strong>{answer.choose.map((item) => <button type="button" key={item.id} onClick={() => onQuestion(`Find invoice number ${item.label.split(" · ").at(-1)}`)}>{item.label}</button>)}</div>}
+    {answer.comparison && <div className="chat-comparison"><h3>{words.compare}</h3>{answer.comparison.map((row) => <div key={row.field} className={row.different ? "different" : ""}><strong>{row.label}</strong><span>{row.first}</span><span>{row.second}</span></div>)}</div>}
+    {answer.duplicatePairs?.map((pair, index) => <p className="chat-duplicate" key={index}>⚠ May be a duplicate: {pair.reason}. Please check both invoices.</p>)}
+    {answer.sellers?.length > 0 && <div className="chat-sellers">{answer.sellers.map((seller, index) => <p key={`${seller.seller}-${seller.currency}`}>{index + 1}. {seller.seller} · {seller.currency} {Number(seller.total).toLocaleString("en-IN")} · {seller.count} invoices</p>)}</div>}
+    {answer.pageText && <p className="chat-page-text">{answer.pageText}</p>}
+    {answer.exportable && <button type="button" className="chat-download" onClick={onDownload}><Download size={18} />{words.download}</button>}
+    <div className="chat-followups">{answer.chips?.slice(0, 3).map((chip) => <button type="button" key={chip} onClick={() => onQuestion(chip)}>{chip}</button>)}</div>
+  </article>;
+}
+
+function InvoiceCard({ card, words, staff, onIgnore, onSource }) {
+  const source = `/documents/${card.id}${card.pageId ? `?page=${card.pageId}` : ""}`;
+  return <article className={`chat-invoice-card status-${card.status}`}><div className="chat-card-top"><strong>{card.seller}</strong><span>{card.status === "looks_good" ? <Check size={16} /> : card.status === "unreadable" || card.status === "non_invoice" ? "!" : "•"}{statusLabels[card.status] || card.status}</span></div>
+    {card.status === "non_invoice" ? <p>{words.nonInvoice}</p> : <div className="chat-card-fields"><span>{card.number}</span><span>{card.date}</span><strong>{card.total}</strong></div>}
+    <p className="chat-card-reason">{card.reason}</p>{card.edited && <p className="chat-edited">{words.edited}</p>}{card.progress && <p className="chat-progress">{words.processing}: {card.progress}</p>}
+    <div className="chat-card-actions"><button type="button" onClick={() => onSource(card)}>{card.page ? `${words.source} ${card.page}` : words.source}</button>{!staff && card.missing?.length > 0 && <Link href={`/documents/${card.id}?${card.pageId ? `page=${card.pageId}&` : ""}field=${card.missing[0].name}`}>{words.review}</Link>}{!staff && card.status === "unreadable" && <Link href={source}>{words.again}</Link>}{card.status === "non_invoice" && <>{!staff && <Link href={source}>{words.again}</Link>}{!staff && <button type="button" onClick={() => onIgnore(card.id, true)}>{words.ignore}</button>}</>}</div>
+  </article>;
 }

@@ -1,6 +1,6 @@
 import { workspace } from "./workspace.mjs";
 import { mcp } from "./mcp.mjs";
-import { createConversation, ownedConversation, sendMessage } from "./chat.mjs";
+import { createConversation, ownedConversation, sendMessage, listChatDocuments, listIgnoredChatDocuments, archiveFromChat, exportChatResult } from "./chat.mjs";
 import { Readable } from "node:stream";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -308,6 +308,29 @@ export async function api(req) {
     if (p.join("/") === "mcp" && ["GET", "POST"].includes(method))
       return await mcp(req, user);
     if (p[0] === "chats") {
+      if (p.length === 2 && p[1] === "documents" && method === "GET")
+        return ok(await listChatDocuments(user));
+      if (p.length === 2 && p[1] === "ignored" && method === "GET")
+        return ok(await listIgnoredChatDocuments(user));
+      if (p.length === 4 && p[1] === "documents" && p[3] === "archive" && method === "POST")
+        return ok(await archiveFromChat(user, p[2], (await jsonBody(req)).archived));
+      if (p[1] === "documents" && p[3] === "pages" && [5, 6].includes(p.length) && method === "GET") {
+        const document = await ownedDoc(pool, user.workspace_owner_id || user.id, p[2]);
+        if (document.archived_at && user.role === "staff") fail(404, "Page not found");
+        const { rows: [page] } = await pool.query(
+          "SELECT p.id,p.position,p.original_page,p.width,p.height,p.preview_key,f.object_key,f.mime FROM pages p JOIN files f ON f.id=p.file_id WHERE p.id=$1 AND p.document_id=$2",
+          [uuid(p[4]), document.id]);
+        if (!page) fail(404, "Page not found");
+        if (p.length === 6 && p[5] === "preview")
+          return await objectResponse(page.preview_key || page.object_key, page.preview_key ? "image/png" : page.mime);
+        const { rows: [run] } = await pool.query("SELECT status FROM runs WHERE id=$1", [document.current_run_id]);
+        const { rows: [finding] } = run?.status === "completed" ? await pool.query(
+          "SELECT text,skipped FROM page_findings WHERE run_id=$1 AND page_id=$2", [document.current_run_id, page.id]) : { rows: [] };
+        return ok({ id: page.id, position: page.position, width: page.width, height: page.height,
+          text: finding?.skipped ? "This page could not be read." : finding?.text || "No readable text is available yet.",
+          preview_url: `/api/chats/documents/${document.id}/pages/${page.id}/preview`,
+          mime: page.preview_key ? "image/png" : page.mime, original_page: page.original_page });
+      }
       if (p.length === 1 && method === "GET")
         return ok(
           (
@@ -321,6 +344,8 @@ export async function api(req) {
         return ok(await createConversation(user, await jsonBody(req)), 201);
       if (p.length >= 2) {
         const conversation = await ownedConversation(user, p[1]);
+        if (p.length === 4 && p[2] === "export" && method === "GET")
+          return await exportChatResult(user, conversation.id, p[3]);
         if (p.length === 2 && method === "GET")
           return ok({
             ...conversation,
@@ -346,7 +371,7 @@ export async function api(req) {
       return ok({ signed_out: true }, 200, { "Set-Cookie": cookie("", 0) });
     }
     if (p.join("/") === "auth/session" && method === "GET")
-      return ok({ id: user.id, email: user.email, name: user.name });
+      return ok({ id: user.id, email: user.email, name: user.name, role: user.role });
     if (p[0] === "profile" && p.length === 1) {
       if (method === "GET")
         return ok({

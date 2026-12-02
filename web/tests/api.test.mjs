@@ -117,6 +117,7 @@ await test("API integration with PostgreSQL and transport doubles", async (t) =>
         "utf8",
       ),
     );
+    await db.exec(readFileSync(resolve(root, "db/migrations/003_chat_workspace_roles.sql"), "utf8"));
     await db.exec("CREATE TABLE schema_migrations(name text PRIMARY KEY)");
     const userA = await seed("demo@demo.com");
     await seed("other@example.test");
@@ -861,6 +862,47 @@ await test("API integration with PostgreSQL and transport doubles", async (t) =>
           followup.body.citations.every((c) => c.document_id === doc.id),
         );
         assert.ok(followup.body.content.includes("INV-CONFIRMED"));
+      },
+    );
+    await t.test(
+      "chat CSV, reversible ignore and assigned staff access",
+      async () => {
+        const staffId = await seed("staff@example.test");
+        await query("UPDATE users SET role='staff',workspace_owner_id=$2 WHERE id=$1", [staffId, userA]);
+        const staffSignIn = await request("auth/sign-in", { method: "POST", body: { email: "staff@example.test", password: "demo123" } });
+        assert.equal(staffSignIn.status, 200);
+        const staffCookie = staffSignIn.headers.get("set-cookie").split(";")[0];
+        const staffDocs = await json("chats/documents", { cookie: staffCookie });
+        assert.ok(staffDocs.body.some((item) => item.id === doc.id));
+        const staffPage = await json(`chats/documents/${doc.id}/pages/${doc.pages[0].id}`, { cookie: staffCookie });
+        assert.equal(staffPage.status, 200);
+        assert.equal(staffPage.body.position, 1);
+        assert.equal((await request(`chats/documents/${doc.id}/pages/${doc.pages[0].id}/preview`, { cookie: staffCookie })).status, 200);
+        assert.equal((await request(`chats/documents/${doc.id}/pages/${doc.pages[0].id}`, { cookie: b })).status, 404);
+        const staffConversation = await json("chats", { method: "POST", cookie: staffCookie, body: { document_ids: [doc.id] } });
+        assert.equal(staffConversation.status, 201);
+        const staffAnswer = await json(`chats/${staffConversation.body.id}/messages`, { method: "POST", cookie: staffCookie, body: { content: "Find INV-CONFIRMED" } });
+        assert.equal(staffAnswer.status, 201);
+        assert.ok(staffAnswer.body.answer.cards.some((card) => card.id === doc.id));
+        assert.ok(!JSON.stringify(staffAnswer.body.answer).includes("demo@demo.com"));
+        assert.equal((await request(`chats/documents/${doc.id}/archive`, { method: "POST", cookie: staffCookie, body: { archived: true } })).status, 403);
+        const conversation = await json("chats", { method: "POST", cookie: a, body: { document_ids: [doc.id] } });
+        const first = await json(`chats/${conversation.body.id}/messages`, { method: "POST", cookie: a, body: { content: "Find INV-CONFIRMED" } });
+        assert.equal(first.status, 201);
+        const exported = await json(`chats/${conversation.body.id}/messages`, { method: "POST", cookie: a, body: { content: "Export this list" } });
+        assert.equal(exported.status, 201);
+        assert.deepEqual(exported.body.answer.cards.map((card) => card.id), first.body.answer.cards.map((card) => card.id));
+        const csvResponse = await request(`chats/${conversation.body.id}/export/${exported.body.id}`, { cookie: a });
+        assert.equal(csvResponse.status, 200);
+        const csv = await csvResponse.text();
+        assert.equal(csv.trim().split("\r\n").length, exported.body.answer.cards.length + 1);
+        assert.ok(csv.includes("INV-CONFIRMED"));
+        assert.equal((await request(`chats/${conversation.body.id}/export/${exported.body.id}`, { cookie: b })).status, 404);
+        assert.equal((await request(`chats/documents/${doc.id}/archive`, { method: "POST", cookie: a, body: { archived: true } })).status, 200);
+        assert.ok(!(await json("chats/documents", { cookie: a })).body.some((item) => item.id === doc.id));
+        assert.equal((await request(`chats/${conversation.body.id}/export/${exported.body.id}`, { cookie: a })).status, 409);
+        assert.equal((await request(`chats/documents/${doc.id}/archive`, { method: "POST", cookie: a, body: { archived: false } })).status, 200);
+        assert.ok((await json("chats/documents", { cookie: a })).body.some((item) => item.id === doc.id));
       },
     );
     await t.test(

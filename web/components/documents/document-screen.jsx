@@ -73,6 +73,16 @@ export function DocumentScreen() {
   useEffect(() => {
     if (params.get("page")) setPageId(params.get("page"));
   }, [params]);
+  useEffect(() => {
+    const field = params.get("field");
+    if (!field || !fields.length) return;
+    const timer = setTimeout(() => {
+      const target = document.getElementById(`field-${field}`);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [fields, params]);
   if (!doc || doc.id !== id)
     return error ? (
       <EmptyState title="We couldn’t open this document" description={error}>

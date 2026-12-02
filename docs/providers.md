@@ -34,8 +34,16 @@ Use an available model in your own account that supports strict JSON-schema stru
 
 My first choice for this implementation is a supported OpenAI model with Structured Outputs because it fits this contract directly. The [Chat Completions API reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) describes its `json_schema` response format. Confirm the exact available model ID in your account rather than copying an old model name.
 
-Gemini is another option with [structured-output support](https://ai.google.dev/gemini-api/docs/structured-output). Its native API requires a separate adapter; an OpenAI-compatible gateway must support the schema fields this implementation sends. Merely changing the endpoint is insufficient if the provider has a different request/response contract.
+Gemini can use Google's [OpenAI-compatible Chat Completions endpoint](https://ai.google.dev/gemini-api/docs/openai), which documents structured output. Configure:
 
-Choose after comparing both on the five included fixture types and your own invoices: field accuracy, source grounding, PO-versus-invoice classification, latency, cost per complete document, and unavailable-service behavior. No provider accuracy, live availability or price has been measured in this checkout.
+```dotenv
+JEV_ENDPOINT=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+JEV_API_KEY=your_google_ai_studio_key
+JEV_MODEL=gemini-<model-id-available-to-your-key>
+```
+
+The worker sends the key as a Bearer token and submits the current JSON Schema. Keep the key server-side in `.env` or deployment secrets. Gemini's [native structured-output API](https://ai.google.dev/gemini-api/docs/structured-output) is a separate request/response contract and would need a native adapter if the compatible endpoint rejects this schema. A successful model-list response does not prove a generation request will complete; verify with a small invoice fixture and check the classification stage.
+
+Choose after comparing providers on the five included fixture types and your own invoices: field accuracy, source grounding, PO-versus-invoice classification, latency, cost per complete document, and unavailable-service behavior. In this checkout, Gemini model listing succeeded, but generation on a synthetic invoice timed out at 90 seconds and another attempt returned HTTP 503. No successful Gemini classification is verified; the run stayed pending/Partially ready. The timeout is configurable at `classification.timeout_seconds` in `config/pipeline.yaml`.
 
 If the service fails or produces invalid output, the stage is **pending**, extracted evidence remains searchable, and readiness cannot become fully Ready while invoice classification is required. Configure/fix the provider and rerun; that creates a new attempt and preserves the previous one.

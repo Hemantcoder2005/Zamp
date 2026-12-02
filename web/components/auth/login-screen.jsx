@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useReducedMotion } from "motion/react";
 import {
   ArrowUpRight,
   Check,
@@ -15,8 +16,42 @@ import { command } from "../../lib/client";
 export function LoginScreen() {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [headline, setHeadline] = useState({ fixedLength: 0, phrase: 0, thirdLength: 0, phase: "intro" }),
+    reducedMotion = useReducedMotion(),
     router = useRouter(),
     search = useSearchParams();
+  const firstLineText = "Your business.";
+  const secondLineText = "Your documents.";
+  const thirdLines = ["All making sense.", "All in one place.", "Answers at hand."];
+  const fixedLength = firstLineText.length + secondLineText.length;
+  useEffect(() => {
+    if (reducedMotion) {
+      if (headline.phase !== "static") setHeadline({ fixedLength, phrase: 0, thirdLength: thirdLines[0].length, phase: "static" });
+      return;
+    }
+    if (headline.phase === "static") { setHeadline({ fixedLength: 0, phrase: 0, thirdLength: 0, phase: "intro" }); return; }
+    const delay = headline.phase === "hold" ? 1700 : headline.phase === "erase" ? 42 : 55;
+    const timer = setTimeout(() => setHeadline((current) => {
+      const phraseLength = thirdLines[current.phrase].length;
+      if (current.phase === "intro") {
+        if (current.fixedLength < fixedLength) return { ...current, fixedLength: current.fixedLength + 1 };
+        if (current.thirdLength < phraseLength) return { ...current, thirdLength: current.thirdLength + 1 };
+        return { ...current, phase: "hold" };
+      }
+      if (current.phase === "hold") return { ...current, phase: "erase" };
+      if (current.phase === "erase") return current.thirdLength > 0
+        ? { ...current, thirdLength: current.thirdLength - 1 }
+        : { ...current, phrase: (current.phrase + 1) % thirdLines.length, phase: "write" };
+      if (current.phase === "write") return current.thirdLength < phraseLength
+        ? { ...current, thirdLength: current.thirdLength + 1 }
+        : { ...current, phase: "hold" };
+      return current;
+    }), delay);
+    return () => clearTimeout(timer);
+  }, [headline, reducedMotion]);
+  const firstLine = firstLineText.slice(0, headline.fixedLength);
+  const secondLine = secondLineText.slice(0, Math.max(0, headline.fixedLength - firstLineText.length));
+  const thirdLine = thirdLines[headline.phrase].slice(0, headline.thirdLength);
   return (
     <div className="login-page">
       <section className="login-story">
@@ -25,12 +60,10 @@ export function LoginScreen() {
           <span className="login-kicker">
             <Sparkles size={15} /> A little less paperwork.
           </span>
-          <h1>
-            Your business.
-            <br />
-            Your documents.
-            <br />
-            <em>All making sense.</em>
+          <h1 aria-label="Your business. Your documents. All making sense.">
+            <span aria-hidden="true" className={headline.fixedLength < firstLineText.length && !reducedMotion ? "login-typing-line" : ""}>{firstLine}</span>
+            <span aria-hidden="true" className={headline.fixedLength >= firstLineText.length && headline.fixedLength < fixedLength && !reducedMotion ? "login-typing-line" : ""}>{secondLine}</span>
+            <em aria-hidden="true" className={headline.fixedLength >= fixedLength && !reducedMotion ? "login-typing-line" : ""}>{thirdLine}</em>
           </h1>
           <p>
             Bring your invoices together. Ask a question. Get a clear answer
@@ -46,6 +79,16 @@ export function LoginScreen() {
           </div>
         </div>
         <div className="login-preview">
+          <div className="login-document-cycle" aria-hidden="true">
+            {["Invoice 01", "Invoice 02", "Invoice 03"].map((name) => (
+              <span className="login-document-sheet" key={name}>
+                <FileText size={22} />
+                <strong>{name}</strong>
+                <i />
+                <i />
+              </span>
+            ))}
+          </div>
           <div className="preview-question">
             <MessagesSquare size={20} />
             <span>Where’s the invoice from my supplier?</span>
