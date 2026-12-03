@@ -37,6 +37,15 @@ services:
       redis: {condition: service_healthy}
       minio: {condition: service_started}
     networks: [workspace]
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=${NETWORK_NAME:?Set NETWORK_NAME}'
+      - 'traefik.http.routers.invoice-web.rule=Host(`${PUBLIC_DOMAIN:-zamp.hemantnarula.in}`) || Host(`www.${PUBLIC_DOMAIN:-zamp.hemantnarula.in}`)'
+      - 'traefik.http.routers.invoice-web.entrypoints=https'
+      - 'traefik.http.routers.invoice-web.tls=true'
+      - 'traefik.http.routers.invoice-web.tls.certresolver=letsencrypt'
+      - 'traefik.http.routers.invoice-web.service=invoice-web'
+      - 'traefik.http.services.invoice-web.loadbalancer.server.port=3000'
     restart: unless-stopped
     mem_limit: 512m
     healthcheck:
