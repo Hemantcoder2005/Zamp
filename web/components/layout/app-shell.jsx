@@ -43,7 +43,7 @@ export function AppShell({ children }) {
           ? "My Drive"
           : "Dashboard";
   return (
-    <div className="app-shell">
+    <div className={cn("app-shell", path.startsWith("/chat") && "chat-shell")}>
       <aside className="sidebar">
         <Link
           href="/dashboard"

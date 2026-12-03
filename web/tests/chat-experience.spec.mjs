@@ -12,7 +12,7 @@ test("360px chat shows six readable questions and an anchored composer", async (
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/chat");
   await expect(page.locator(".chat-starter-grid button")).toHaveCount(6);
-  await expect(page.getByPlaceholder("Type invoice number, seller name, or tap a question above")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Ask about invoices" })).toBeVisible();
   const measurements = await page.evaluate(() => {
     const composer = document.querySelector(".chat-composer-area").getBoundingClientRect();
     const card = document.querySelector(".chat-starter-grid button");
