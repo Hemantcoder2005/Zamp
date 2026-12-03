@@ -1,8 +1,16 @@
 # Verification status
 
-Checked in this workspace on 2026-11-29. This file separates executed checks from prepared acceptance tests.
+This file records executed checks and prepared acceptance tests by date.
 
-## Latest: routed product redesign and document chat
+## 2026-12-03: single Compose network
+
+- `docker compose --env-file .env config` validated one `compose.yaml`, five services on one named network, and exactly one published mapping: `web` on `0.0.0.0:3000`.
+- Started the local stack with cached images using `up -d --no-build --wait`. All five services started; the defined web, PostgreSQL and Redis health checks passed. Docker inspection confirmed that each joined only `invoice-workspace-dev`; PostgreSQL, Redis, MinIO and the worker had no host port mapping.
+- Web startup logged successful migrations, private bucket initialization and demo-account setup. An unsandboxed request to `/api/health/ready` returned `{"status":"ready"}`.
+- The browser-test proxy reached the live frontend from a temporary container on the Compose network. `bash scripts/test-unit.sh` passed: 19 Python tests, 4 readiness tests and 16 Node-reported API tests including their parent suite.
+- A new web image build stalled during `npm install` and was interrupted. Full Bruno and browser suites were not rerun after this Compose change; production image rebuild and Coolify deployment remain unverified.
+
+## 2026-11-29: routed product redesign and document chat
 
 - Production Next.js build and final Docker web image build passed with the routed dashboard, Drive, document review, chat, login and profile screens.
 - Applied `002_document_chat.sql` through bootstrap; existing originals, run history and credentials were preserved.
@@ -14,9 +22,9 @@ Checked in this workspace on 2026-11-29. This file separates executed checks fro
 - Desktop Dashboard, Drive, Chat and Login were visually inspected in actual Chrome screenshots under ignored `artifacts/product-ui/`. The development web container remained healthy with zero container restarts. No hosted deployment is claimed.
 - The configured Jev service returned HTTP 503 and 90-second timeouts. Classification stays pending and the interface shows actual stage state. Direct find/search questions use current evidence immediately; other model failures use labeled evidence search. Successful hosted classification/OCR and the production VPS resource budget remain unverified.
 
-## Follow-up: development heap restart fix
+## Historical: development heap restart fix
 
-After Docker access became available, the running development server reproduced a configuration mismatch: it inherited the production `--max-old-space-size=320` despite a larger development container budget. Development now explicitly defaults to a 1536 MB heap inside a 2 GB container; production settings are unchanged. Both development limits are configurable together through `DEV_WEB_HEAP_MB` and `DEV_WEB_MEMORY_LIMIT`.
+The earlier two-file development stack reproduced a configuration mismatch: it inherited the production `--max-old-space-size=320` despite a larger development container budget. That stack later used a 1536 MB heap inside a 2 GB container. The development override and its `DEV_WEB_HEAP_MB`/`DEV_WEB_MEMORY_LIMIT` settings were removed by the 2026-12-03 single-file change; these measurements describe the old stack.
 
 Recreated only the web service using the existing image, checked its effective Node options and container memory limit, and applied the existing bootstrap because the reachable database had no application tables. Demo sign-in and sign-out succeeded. Four rounds of the home page, session, profile, folders, documents, runs and dependency-readiness requests all returned HTTP 200. The web container stayed healthy with one server start, zero container restarts, zero heap failures and no memory-threshold restarts during this check. Observed memory was approximately 985 MiB out of 2 GiB after development compilation; this is a sample, not a peak-memory benchmark.
 
@@ -28,10 +36,10 @@ These focused runtime checks supersede the earlier Docker-access limitation for 
 - Python tests use actual native, scanned, mixed, missing-number, ambiguous, and purchase-order PDF fixtures. Provider HTTP responses are test doubles. They verify no transport retry after OCR failure, exactly one quality retry after a poor successful reading, retention of the better reading, preservation of native text, source grounding, uncertain classification, and readiness.
 - API integration applies the actual SQL migration to PGlite's PostgreSQL engine. It exercises actual route handlers, real PDF/image validation subprocesses, password sessions, CSRF, folder cycles, ordered-image page swaps, upload limits, private object access, cross-user isolation, queued-run/outbox/event persistence, rollback, unique stage writes, corrections, current-revision search, finite SSE replay, Last-Event-ID and PostgreSQL polling after a lost Redis notification. Redis and MinIO are transport doubles in this suite; it does not prove network delivery or worker execution.
 - Next.js production compilation/static generation passed. Local validation reused available dependency caches; a fresh dependency download/image build remains unverified.
-- Production and merged development Docker Compose models validate and contain exactly PostgreSQL, Redis, MinIO, web and worker on the configured network. Infrastructure has no published ports; web publishes to loopback.
+- The single Docker Compose model contains PostgreSQL, Redis, MinIO, web and worker on the configured network. Infrastructure has no published ports; web publishes to the host address and port set by `WEB_BIND` and `WEB_PORT`.
 - Shell scripts pass `bash -n`; Python sources compile; Playwright discovers all 8 browser scenarios.
 
-## Attempted but blocked by the execution environment
+## Earlier sandbox limitations on 2026-11-29
 
 - `pnpm run dev` and `pnpm run stop`: the sandbox denies access to `/var/run/docker.sock`. The development command successfully created a private local `.env` before its Docker preflight failed. No containers were started by this session.
 - `pnpm run test:bruno` and `pnpm run test:browser`: cannot reach the real stack without Docker access.
@@ -50,7 +58,7 @@ These focused runtime checks supersede the earlier Docker-access limitation for 
 7. Queue while Redis is unavailable, recover the outbox afterward, and update an open library from PostgreSQL polling despite lost notifications.
 8. Disconnect a consumer while its run is queued, execute with the real worker, then replay every missed processing event once and verify the next reconnect is empty.
 
-Run these outside the sandbox with `pnpm run dev`, then `pnpm test`. Chromium and, when needed, Bruno CLI download inside the development web container. Real external providers are intentionally not simulated by the production application. An unconfigured OCR service yields skipped regions; an unconfigured Jev service yields pending classification. Provider quality scenarios use doubles in unit tests and need real-service validation before the interview.
+Run these with `pnpm run dev`, then `pnpm test`. Chromium and, when needed, Bruno CLI download inside temporary test containers. Real external providers are intentionally not simulated by the production application. An unconfigured OCR service yields skipped regions; an unconfigured Jev service yields pending classification. Provider quality scenarios use doubles in unit tests and need real-service validation before the interview.
 
 ## Interview gates still requiring real execution
 

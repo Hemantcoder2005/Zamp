@@ -266,11 +266,52 @@
   color: #bba3cc;
   margin-top: 8px;
 }
+.login-demo {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px solid #e9dcf4;
+  border-radius: 12px;
+  background: #faf7fd;
+  color: #765b91;
+}
+.login-demo-title {
+  font-size: 12px;
+  font-weight: 650;
+}
+.login-demo dl {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+.login-demo dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.login-demo dt { color: #947cad; }
+.login-demo dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; text-align: right; }
+.login-demo-fill {
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #77569a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.login-demo-fill:hover { color: #5f3d87; }
+.login-demo-fill:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px; }
 .login-card form {
   display: grid;
   gap: 20px;
   margin-top: 31px;
 }
+.login-demo + form { margin-top: 20px; }
 .login-card label {
   font-size: 12px;
   color: #b196c4;

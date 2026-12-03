@@ -5,7 +5,7 @@ Start with `pnpm run dev`. Sign in as demo@demo.com / demo123. Start the worker 
 ## Queue and live worker inspection
 
 ```sh
-docker compose -p invoice-workspace-dev --env-file .env -f compose.yaml -f infra/compose.dev.yaml stop worker
+docker compose -p invoice-workspace-dev --env-file .env -f compose.yaml stop worker
 ```
 
 Upload `bruno/fixtures/native-invoice.pdf` (or a real native invoice). Open the original, confirm its page order and click Process. It must remain Queued. This is a durable PostgreSQL run, even when no worker is running.
@@ -13,7 +13,7 @@ Upload `bruno/fixtures/native-invoice.pdf` (or a real native invoice). Open the 
 Keep the document tab open and run:
 
 ```sh
-docker compose -p invoice-workspace-dev --env-file .env -f compose.yaml -f infra/compose.dev.yaml up -d worker
+docker compose -p invoice-workspace-dev --env-file .env -f compose.yaml up -d worker
 ```
 
 The same tab must show processing followed by a native page finding, extracted fields and evidence crops without refresh. Open readable text. Close/reopen the document from My Drive and inspect processing history. With Jev unset the result is Partially ready with classification pending; do not claim Ready or payment approval.

@@ -8,15 +8,15 @@ From this directory:
 pnpm run dev
 ```
 
-Open **http://localhost:3000** and sign in with **demo@demo.com / demo123**. The command creates a local `.env` with random infrastructure secrets, builds both application images, starts the infrastructure, applies migrations, initializes the private bucket, seeds the single demo account, and starts the app and worker. It follows logs; Ctrl-C exits log following. Services stay running until:
+Open **http://localhost:3000** and sign in with **demo@demo.com / demo123**. The login screen shows these demo credentials and can fill the form for you when the default demo account is configured. The command creates a local `.env` with random infrastructure secrets, builds both application images, and starts the five services from `compose.yaml`. Frontend startup applies migrations, initializes the private bucket, and seeds the demo account. It follows logs; Ctrl-C exits log following. Services stay running until:
 
 ```sh
 pnpm run stop
 ```
 
-Stop removes this project's development containers and network. Persistent volumes keep invoices and accounts for the next start. Source changes in `web/app`, `web/lib`, `worker`, and `config` are mounted into the development stack. Next.js reloads web changes; restart the worker after Python changes with the Compose command in the guide.
+Stop removes this project's containers and network. Persistent volumes keep invoices and accounts for the next start. The stack runs built images; rebuild and restart after source changes with `pnpm run dev`.
 
-Requirements: Node.js 22+ with pnpm, Docker Engine, Docker Compose 2.24+ with `include` support, and initial network access to pull images and install packages. Development needs more memory than the proposed production VPS because Next.js compiles on demand. Application dependencies live inside the images; `pnpm install` is not required before `pnpm run dev`.
+Requirements: Node.js 22+ with pnpm, Docker Engine, Docker Compose v2, and initial network access to pull images and install packages. Application dependencies live inside the images; `pnpm install` is not required before `pnpm run dev`.
 
 ```sh
 pnpm run test:unit      # engines, readiness, PostgreSQL-backed in-process APIs

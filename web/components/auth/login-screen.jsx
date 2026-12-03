@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import { Brand, ErrorText, PageMotion } from "../ui/primitives";
 import { command } from "../../lib/client";
-export function LoginScreen() {
+export function LoginScreen({ showDemoCredentials = false }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [email, setEmail] = useState(showDemoCredentials ? "demo@demo.com" : ""),
+    [password, setPassword] = useState(""),
     [headline, setHeadline] = useState({ fixedLength: 0, phrase: 0, thirdLength: 0, phase: "intro" }),
     reducedMotion = useReducedMotion(),
     router = useRouter(),
@@ -121,6 +123,26 @@ export function LoginScreen() {
           <p className="eyebrow">YOUR WORKSPACE, WAITING</p>
           <h2>Good to see you.</h2>
           <p className="muted">Sign in and pick up where you left off.</p>
+          {showDemoCredentials && (
+            <div className="login-demo">
+              <p className="login-demo-title">Try the demo account</p>
+              <dl>
+                <div><dt>Email</dt><dd>demo@demo.com</dd></div>
+                <div><dt>Password</dt><dd>demo123</dd></div>
+              </dl>
+              <button
+                type="button"
+                className="login-demo-fill"
+                onClick={() => {
+                  setEmail("demo@demo.com");
+                  setPassword("demo123");
+                  setError("");
+                }}
+              >
+                Use demo credentials
+              </button>
+            </div>
+          )}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -151,7 +173,8 @@ export function LoginScreen() {
                 name="email"
                 type="email"
                 autoComplete="username"
-                defaultValue="demo@demo.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 required
                 placeholder="you@yourbusiness.com"
               />
@@ -162,6 +185,8 @@ export function LoginScreen() {
                 name="password"
                 type="password"
                 autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
                 required
                 placeholder="Enter your password"
               />
